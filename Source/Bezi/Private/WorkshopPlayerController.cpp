@@ -2,7 +2,10 @@
 
 #include "BeziArtSet.h"
 #include "BeziSaveGame.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Paths.h"
 #include "Sound/SoundBase.h"
+#include "UnrealClient.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Kismet/GameplayStatics.h"
@@ -50,6 +53,20 @@ void AWorkshopPlayerController::BeginPlay()
 	LevelIndex = 0;
 	Board->LoadLevel(LevelLibrary::GetLevels()[0]);
 	ShowScreen(EWorkshopScreen::Title);
+
+	FString ShotArg;
+	if (FParse::Value(FCommandLine::Get(), TEXT("BeziShots="), ShotArg, false) || FParse::Param(FCommandLine::Get(), TEXT("BeziShots")))
+	{
+		bShotMode = true;
+		TArray<FString> Parts;
+		ShotArg.ParseIntoArray(Parts, TEXT(","));
+		if (Parts.Num() <= 1) ShotArg.ParseIntoArray(Parts, TEXT("+"));
+		for (const FString& P : Parts) ShotLevels.Add(FCString::Atoi(*P) - 1);
+		if (ShotLevels.Num() == 0)
+		{
+			for (int32 i = 0; i < GetLevelCount(); ++i) ShotLevels.Add(i);
+		}
+	}
 
 	// Looping music (synthesized by Tools/Python/synth_sounds.py). On the web it starts after the first click.
 	if (UBeziArtSet* Art = UBeziArtSet::Get())
@@ -164,7 +181,7 @@ void AWorkshopPlayerController::HandleModeChanged(EBoardMode Mode)
 	if (Mode == EBoardMode::Won)
 	{
 		const FLevelDef& L = Board->GetLevel();
-		if (Save)
+		if (Save && !bShotMode)
 		{
 			Save->Completed.AddUnique(L.Id);
 			int32& Best = Save->BestParts.FindOrAdd(L.Id, MAX_int32);
@@ -175,6 +192,10 @@ void AWorkshopPlayerController::HandleModeChanged(EBoardMode Mode)
 	else if (Mode == EBoardMode::Failed)
 	{
 		SetStatus(FText::FromString(Board->GetFailReason()));
+	}
+	else if (Mode == EBoardMode::Running)
+	{
+		SetStatus(LOCTEXT("Running", "Running. Press Space to stop and tweak your machine."));
 	}
 	else if (Mode == EBoardMode::Build && SelectedPart != EPart::None)
 	{
@@ -333,10 +354,97 @@ void AWorkshopPlayerController::HandleClick(bool bRight)
 	RefreshHUD();
 }
 
+void AWorkshopPlayerController::ApplyReferenceSolution()
+{
+	if (!Board) return;
+	for (const FPlacedPart& P : FBoardSim::ParseSolution(Board->GetLevel()))
+	{
+		Board->PlacePart(P.Type, P.Cell, P.Dir);
+	}
+}
+
+void AWorkshopPlayerController::TakeShot(const FString& Name)
+{
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / (Name + TEXT(".png")));
+	FScreenshotRequest::RequestScreenshot(Path, true, false);
+	UE_LOG(LogTemp, Display, TEXT("BeziShots: %s"), *Path);
+}
+
+void AWorkshopPlayerController::TickShotMode(float DeltaTime)
+{
+	ShotTimer += DeltaTime;
+	switch (ShotPhase)
+	{
+	case 0: // title
+		if (ShotTimer > 2.5f) { TakeShot(TEXT("00_title")); ShotPhase = 1; ShotTimer = 0.f; }
+		break;
+	case 1: // load + build shot
+		if (ShotTimer > 0.6f)
+		{
+			if (!ShotLevels.IsValidIndex(ShotCursor))
+			{
+				ShowScreen(EWorkshopScreen::LevelSelect);
+				ShotPhase = 5;
+				ShotTimer = 0.f;
+				break;
+			}
+			PlayLevel(ShotLevels[ShotCursor]);
+			ApplyReferenceSolution();
+			ShotPhase = 2;
+			ShotTimer = 0.f;
+		}
+		break;
+	case 2:
+		if (ShotTimer > 1.0f)
+		{
+			TakeShot(FString::Printf(TEXT("%02d_a_build"), ShotLevels[ShotCursor] + 1));
+			Board->SetSpeed(2.f);
+			ToggleRun();
+			ShotPhase = 3;
+			ShotTimer = 0.f;
+		}
+		break;
+	case 3:
+		if (ShotTimer > 1.2f)
+		{
+			TakeShot(FString::Printf(TEXT("%02d_b_run"), ShotLevels[ShotCursor] + 1));
+			ShotPhase = 4;
+			ShotTimer = 0.f;
+		}
+		break;
+	case 4:
+		if (Board->GetMode() == EBoardMode::Won || Board->GetMode() == EBoardMode::Failed || ShotTimer > 30.f)
+		{
+			if (ShotTimer > 0.8f)
+			{
+				UE_LOG(LogTemp, Display, TEXT("BeziShots: level %d result %s"), ShotLevels[ShotCursor] + 1,
+					Board->GetMode() == EBoardMode::Won ? TEXT("WON") : TEXT("NOT WON"));
+				TakeShot(FString::Printf(TEXT("%02d_c_result"), ShotLevels[ShotCursor] + 1));
+				++ShotCursor;
+				ShotPhase = 1;
+				ShotTimer = 0.f;
+			}
+		}
+		break;
+	case 5:
+		if (ShotTimer > 1.0f) { TakeShot(TEXT("99_levels")); ShotPhase = 6; ShotTimer = 0.f; }
+		break;
+	case 6:
+		if (ShotTimer > 1.0f) { ConsoleCommand(TEXT("quit")); ShotPhase = 7; }
+		break;
+	default:
+		break;
+	}
+}
+
 void AWorkshopPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 	if (!Board) return;
+	if (bShotMode)
+	{
+		TickShotMode(DeltaTime);
+	}
 
 	// Fit the camera whenever the viewport (browser canvas) changes size.
 	int32 SX = 0, SY = 0;

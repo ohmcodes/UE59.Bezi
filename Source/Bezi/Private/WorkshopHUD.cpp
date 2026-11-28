@@ -8,7 +8,7 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
-#include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/Layout/SSpacer.h"
 #include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/Layout/SWrapBox.h"
@@ -77,6 +77,7 @@ namespace HudStyle
 	{
 		return SNew(SButton)
 			.ButtonStyle(Button())
+			.IsFocusable(false)
 			.ButtonColorAndOpacity(Color)
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
@@ -134,9 +135,8 @@ void SWorkshopHUD::Rebuild()
 	}
 	ChildSlot
 	[
-		SNew(SScaleBox)
-		.Stretch(EStretch::UserSpecified)
-		.UserSpecifiedScale_Lambda([this]()
+		SNew(SDPIScaler)
+		.DPIScale_Lambda([this]()
 		{
 			// Scale the UI with the canvas height so it reads the same in a small itch.io embed and full screen.
 			const float H = GetCachedGeometry().GetLocalSize().Y;
@@ -210,6 +210,7 @@ TSharedRef<SWidget> SWorkshopHUD::BuildLevelSelect()
 		[
 			SNew(SButton)
 			.ButtonStyle(Button())
+			.IsFocusable(false)
 			.ButtonColorAndOpacity(bDone ? FLinearColor(0.1f, 0.5f, 0.3f) : Neutral)
 			.OnClicked_Lambda([W, i]() { if (W.IsValid()) W->PlayLevel(i); return FReply::Handled(); })
 			[
@@ -337,6 +338,7 @@ TSharedRef<SWidget> SWorkshopHUD::BuildPlaying()
 		[
 			SNew(SButton)
 			.ButtonStyle(Button())
+			.IsFocusable(false)
 			.IsEnabled(bBuild)
 			.ButtonColorAndOpacity_Lambda([W, Part]()
 			{

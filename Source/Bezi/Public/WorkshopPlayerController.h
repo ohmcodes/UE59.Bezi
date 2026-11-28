@@ -66,6 +66,16 @@ private:
 	void SaveProgress();
 	void RefreshHUD();
 
+	/** -BeziShots[=1,4,12]: plays the reference solutions and saves screenshots to Saved/Shots, then quits. */
+	void TickShotMode(float DeltaTime);
+	void ApplyReferenceSolution();
+	void TakeShot(const FString& Name);
+	bool bShotMode = false;
+	TArray<int32> ShotLevels;
+	int32 ShotCursor = 0;
+	int32 ShotPhase = 0;
+	float ShotTimer = 0.f;
+
 	UPROPERTY(Transient) TObjectPtr<ALevelBoard> Board;
 	UPROPERTY(Transient) TObjectPtr<UBeziSaveGame> Save;
 

@@ -132,7 +132,7 @@ namespace
 				TEXT("##############"),
 			}));
 
-		Out.Add(Make(TEXT("05"), TEXT("Solid Is a Suggestion"),
+		Out.Add(Make(TEXT("05"), TEXT("Walk Through It"),
 			TEXT("A Phase Gate charges the courier. The next wall it bumps into, it walks straight through."),
 			TEXT("p1"),
 			{

@@ -23,6 +23,8 @@ def new_material(name, shading, blend=unreal.BlendMode.BLEND_OPAQUE):
     mat = ATL.create_asset(name, ART, unreal.Material, unreal.MaterialFactoryNew())
     mat.set_editor_property("shading_model", shading)
     mat.set_editor_property("blend_mode", blend)
+    # Board tiles are instanced (ISM); without this flag they render with the default material.
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
     return mat
 
 

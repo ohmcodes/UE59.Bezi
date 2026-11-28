@@ -1,0 +1,42 @@
+# Paradox Workshop
+
+> Reality has rules. You have parts.
+
+A puzzle game for **Bezi Jam 15**, built in **Unreal Engine 5.9** and playable in the browser (WebAssembly + WebGPU).
+
+A courier bot walks on its own: it falls, walks forward and turns at walls. You can't steer it. You **build the machine it walks through** from reality-breaking parts, then press **RUN** and watch it do the impossible.
+
+| Part | Breaks the rule of... |
+|---|---|
+| **Gravity Arrow** | gravity: down is wherever the arrow points (walls, ceilings, mid-air) |
+| **Phase Gate** | solidity: the next wall the courier bumps, it walks through |
+| **Portal** | distance: step into one, step out of its twin |
+| **Shrink Pad** | size: tiny couriers fit through vents |
+| **Echo Splitter** | identity: one courier becomes two |
+
+### Jam themes
+- **UNREAL**: every part breaks a law of physics.
+- **BLUEPRINT**: the player builds the impossible. Placing parts on a blueprint-paper grid *is* the game.
+
+## Play
+- Web (Chrome or Edge, desktop): the itch.io page.
+- Windows: download the Win64 zip and run `Bezi.exe`.
+
+**Controls:**
+- Left-click: place or pick up a part.
+- Right-click: remove a part, or rotate an arrow.
+- `1`-`5`: select a part. `R`: rotate. `Space`: run/stop. `F`: speed. `Backspace`: clear. `Esc`: levels.
+
+## Build from source
+Requires UE 5.9 at `D:\UE5 Engines\UE_5.9` (edit `Tools\Env.ps1` for another path) and emscripten 6.0.10 for the web build.
+
+```powershell
+powershell -File Tools\BuildEditor.ps1                              # compile
+powershell -File Tools\RunPython.ps1 Tools\Python\make_assets.py    # (re)create materials, art set, map
+powershell -File Tools\RunTests.ps1                                 # sim + level solvability tests
+powershell -File Tools\PackageWeb.ps1                               # Build\Web\Wasm
+powershell -File Tools\PackageWin.ps1                               # Build\Win64
+powershell -File Tools\ZipForItch.ps1                               # Build\Itch\*.zip
+```
+
+See [docs/DEV_GUIDE.md](docs/DEV_GUIDE.md) for how the code fits together. See [FEATURES.md](FEATURES.md), [CHANGELOG.md](CHANGELOG.md) and [CREDITS.md](CREDITS.md) for the rest.

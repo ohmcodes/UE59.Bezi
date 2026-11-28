@@ -11,16 +11,16 @@
 
 namespace BoardStyle
 {
-	const FLinearColor Paper(0.012f, 0.05f, 0.16f);
+	const FLinearColor Paper(0.018f, 0.075f, 0.24f);
 	const FLinearColor GridLine(0.25f, 0.55f, 1.0f);
-	const FLinearColor Wall(0.78f, 0.86f, 1.0f);
-	const FLinearColor Bedrock(0.12f, 0.16f, 0.3f);
+	const FLinearColor Wall(0.42f, 0.55f, 0.85f);
+	const FLinearColor Bedrock(0.08f, 0.1f, 0.2f);
 	const FLinearColor Vent(1.0f, 0.4f, 0.65f);
 	const FLinearColor Spike(1.0f, 0.12f, 0.08f);
 	const FLinearColor Exit(0.2f, 1.0f, 0.35f);
 	const FLinearColor Plate(1.0f, 0.85f, 0.15f);
 	const FLinearColor Door(1.0f, 0.25f, 0.2f);
-	const FLinearColor Bot(1.0f, 0.55f, 0.18f);
+	const FLinearColor Bot(1.0f, 0.4f, 0.04f);
 	const FLinearColor Clone(0.3f, 0.75f, 1.0f);
 	const FLinearColor Eye(0.6f, 1.0f, 1.0f);
 	const FLinearColor Charged(0.75f, 0.35f, 1.0f);
@@ -46,9 +46,9 @@ ALevelBoard::ALevelBoard()
 	UDirectionalLightComponent* Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Light"));
 	Sun->SetupAttachment(Root);
 	Sun->SetMobility(EComponentMobility::Movable);
-	Sun->SetIntensity(6.f);
+	Sun->SetIntensity(2.2f);
 	Sun->SetCastShadows(true);
-	Sun->SetRelativeRotation(FRotationMatrix::MakeFromX(FVector(0.35f, 1.f, -0.6f)).Rotator());
+	Sun->SetRelativeRotation(FRotationMatrix::MakeFromX(FVector(0.35f, -1.f, -0.6f)).Rotator());
 }
 
 UBeziArtSet* ALevelBoard::Art() const
@@ -164,28 +164,27 @@ void ALevelBoard::BuildStaticVisuals()
 
 	// Blueprint paper: a big plane behind everything plus grid lines across the whole view.
 	{
-		UStaticMeshComponent* Paper = NewMesh(A->Plane, A->Glow, BoardStyle::Paper, 1.f);
-		Paper->SetRelativeLocation(FVector((W - 1) * C * 0.5f, 80.f, (H - 1) * C * 0.5f));
-		Paper->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
-		Paper->SetRelativeScale3D(FVector(W + 60, H + 60, 1.f));
+		UStaticMeshComponent* Paper = NewMesh(A->Cube, A->Glow, BoardStyle::Paper, 1.f);
+		Paper->SetRelativeLocation(FVector((W - 1) * C * 0.5f, -90.f, (H - 1) * C * 0.5f));
+		Paper->SetRelativeScale3D(FVector(W + 60, 0.02f, H + 60));
 		Paper->SetCastShadow(false);
 
-		UInstancedStaticMeshComponent* Lines = NewISM(A->Cube, A->Glow, BoardStyle::GridLine, 0.22f);
+		UInstancedStaticMeshComponent* Lines = NewISM(A->Cube, A->Glow, BoardStyle::GridLine, 0.35f);
 		Lines->SetCastShadow(false);
 		const int32 Pad = 30;
 		for (int32 X = -Pad; X <= W + Pad; ++X)
 		{
 			const float Thick = (X == 0 || X == W) ? 0.03f : 0.012f;
-			Lines->AddInstance(FTransform(FQuat::Identity, FVector((X - 0.5f) * C, 70.f, (H - 1) * C * 0.5f), FVector(Thick, 0.01f, H + 2 * Pad)));
+			Lines->AddInstance(FTransform(FQuat::Identity, FVector((X - 0.5f) * C, -70.f, (H - 1) * C * 0.5f), FVector(Thick, 0.01f, H + 2 * Pad)));
 		}
 		for (int32 Y = -Pad; Y <= H + Pad; ++Y)
 		{
 			const float Thick = (Y == 0 || Y == H) ? 0.03f : 0.012f;
-			Lines->AddInstance(FTransform(FQuat::Identity, FVector((W - 1) * C * 0.5f, 70.f, (Y - 0.5f) * C), FVector(W + 2 * Pad, 0.01f, Thick)));
+			Lines->AddInstance(FTransform(FQuat::Identity, FVector((W - 1) * C * 0.5f, -70.f, (Y - 0.5f) * C), FVector(W + 2 * Pad, 0.01f, Thick)));
 		}
 	}
 
-	UInstancedStaticMeshComponent* Walls = NewISM(A->Cube, A->Solid, BoardStyle::Wall, 0.12f);
+	UInstancedStaticMeshComponent* Walls = NewISM(A->Cube, A->Solid, BoardStyle::Wall, 0.04f);
 	UInstancedStaticMeshComponent* Rock = NewISM(A->Cube, A->Solid, BoardStyle::Bedrock, 0.05f);
 	UInstancedStaticMeshComponent* Vents = NewISM(A->Cube, A->Solid, BoardStyle::Vent, 0.6f);
 	UInstancedStaticMeshComponent* Spikes = NewISM(A->Cone, A->Solid, BoardStyle::Spike, 1.5f);
@@ -277,15 +276,15 @@ void ALevelBoard::FitCamera(float ViewportAspect)
 {
 	const float C = BoardStyle::Cell;
 	const float W = Level.Width() * C + 2.f * C;
-	const float H = Level.Height() * C + 3.5f * C; // room for the HUD at top and bottom
+	const float H = Level.Height() * C + 4.4f * C; // room for the HUD: level card on top, tray at the bottom
 	const float HalfFovRad = FMath::DegreesToRadians(Camera->FieldOfView * 0.5f);
 	const float Aspect = FMath::Max(ViewportAspect, 0.5f);
 	const float DistForW = (W * 0.5f) / FMath::Tan(HalfFovRad);
 	const float DistForH = (H * 0.5f) / (FMath::Tan(HalfFovRad) / Aspect);
 	const float Dist = FMath::Max(DistForW, DistForH) + 50.f;
-	const FVector Center((Level.Width() - 1) * C * 0.5f, 0.f, (Level.Height() - 1) * C * 0.5f - 0.25f * C);
-	Camera->SetRelativeLocation(Center + FVector(0.f, -Dist, 0.f));
-	Camera->SetRelativeRotation(FRotator(0.f, 90.f, 0.f));
+	const FVector Center((Level.Width() - 1) * C * 0.5f, 0.f, (Level.Height() - 1) * C * 0.5f + 0.45f * C);
+	Camera->SetRelativeLocation(Center + FVector(0.f, Dist, 0.f));
+	Camera->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -316,7 +315,7 @@ ALevelBoard::FPartVisual ALevelBoard::MakePartVisual(const FPlacedPart& Part, bo
 
 	// Back tile so an occupied cell reads at a glance; locked parts get a darker, "bolted" tile.
 	const FLinearColor TileColor = Part.bLocked ? FLinearColor(0.25f, 0.28f, 0.4f) : Col;
-	Add(A->Cube, TileColor, Part.bLocked ? 0.5f : 0.35f, FVector(0.f, 45.f, 0.f), FQuat::Identity, FVector(0.88f, 0.04f, 0.88f));
+	Add(A->Cube, TileColor, Part.bLocked ? 0.5f : 0.35f, FVector(0.f, -45.f, 0.f), FQuat::Identity, FVector(0.88f, 0.04f, 0.88f));
 
 	const FQuat FaceCamera = FRotator(0.f, 0.f, 90.f).Quaternion(); // cylinder axis along Y
 	switch (Part.Type)
@@ -325,18 +324,18 @@ ALevelBoard::FPartVisual ALevelBoard::MakePartVisual(const FPlacedPart& Part, bo
 	{
 		const FVector Dir(Part.Dir.X, 0.f, Part.Dir.Y);
 		const FQuat Rot = FRotationMatrix::MakeFromZ(Dir).ToQuat();
-		Add(A->Cylinder, Col, 3.f, -Dir * 10.f, Rot, FVector(0.14f, 0.14f, 0.45f));
-		Add(A->Cone, Col, 4.f, Dir * 22.f, Rot, FVector(0.42f, 0.42f, 0.32f));
+		Add(A->Cylinder, Col, 1.6f, -Dir * 10.f, Rot, FVector(0.14f, 0.14f, 0.45f));
+		Add(A->Cone, Col, 2.f, Dir * 22.f, Rot, FVector(0.42f, 0.42f, 0.32f));
 		break;
 	}
 	case EPart::Phase:
 		Add(A->Cylinder, Col, 2.f, FVector::ZeroVector, FaceCamera, FVector(0.72f, 0.72f, 0.06f));
-		Add(A->Cylinder, FLinearColor(0.05f, 0.0f, 0.12f), 1.f, FVector(0.f, -4.f, 0.f), FaceCamera, FVector(0.5f, 0.5f, 0.06f));
-		Add(A->Cube, Col, 5.f, FVector(0.f, -8.f, 0.f), FQuat(FVector::YAxisVector, PI / 4), FVector(0.18f, 0.05f, 0.18f));
+		Add(A->Cylinder, FLinearColor(0.05f, 0.0f, 0.12f), 1.f, FVector(0.f, 4.f, 0.f), FaceCamera, FVector(0.5f, 0.5f, 0.06f));
+		Add(A->Cube, Col, 5.f, FVector(0.f, 8.f, 0.f), FQuat(FVector::YAxisVector, PI / 4), FVector(0.18f, 0.05f, 0.18f));
 		break;
 	case EPart::Portal:
 		Add(A->Cylinder, Col, 4.f, FVector::ZeroVector, FaceCamera, FVector(0.86f, 0.86f, 0.05f));
-		Add(A->Cylinder, FLinearColor(0.0f, 0.02f, 0.04f), 1.f, FVector(0.f, -4.f, 0.f), FaceCamera, FVector(0.62f, 0.62f, 0.05f));
+		Add(A->Cylinder, FLinearColor(0.0f, 0.02f, 0.04f), 1.f, FVector(0.f, 4.f, 0.f), FaceCamera, FVector(0.62f, 0.62f, 0.05f));
 		break;
 	case EPart::Shrink:
 		Add(A->Cone, Col, 3.f, FVector(0.f, 0.f, 26.f), FQuat(FVector::YAxisVector, PI), FVector(0.3f, 0.3f, 0.25f));
@@ -404,7 +403,7 @@ EPlaceResult ALevelBoard::PlacePart(EPart Part, const FIntPoint& Cell, const FIn
 	P.Dir = Dir;
 	PlayerParts.Add(P);
 	RebuildPartVisuals();
-	SpawnFx(CellToWorld(Cell, -20.f), PartInfo::Color(Part), 0.3f, 1.3f, 0.3f);
+	SpawnFx(CellToWorld(Cell, 20.f), PartInfo::Color(Part), 0.3f, 1.3f, 0.3f);
 	PlaySound(TEXT("place"));
 	return R;
 }
@@ -463,7 +462,7 @@ void ALevelBoard::SetHover(const FIntPoint& Cell, bool bValid, EPart Part, const
 {
 	if (!HoverCell) return;
 	HoverCell->SetVisibility(IsInside(Cell));
-	HoverCell->SetRelativeLocation(FVector(Cell.X * BoardStyle::Cell, -52.f, Cell.Y * BoardStyle::Cell));
+	HoverCell->SetRelativeLocation(FVector(Cell.X * BoardStyle::Cell, 52.f, Cell.Y * BoardStyle::Cell));
 	if (HoverCellMID)
 	{
 		HoverCellMID->SetVectorParameterValue(TEXT("Color"), bValid ? BoardStyle::Good : BoardStyle::Bad);
@@ -518,10 +517,10 @@ void ALevelBoard::SyncBotVisuals(bool bSnap)
 		const FBotState& B = Bots[BotVisuals.Num()];
 		FBotVisual V;
 		const FLinearColor BodyColor = B.bIsClone ? BoardStyle::Clone : BoardStyle::Bot;
-		V.Body = NewMesh(A->Cube, A->Solid, BodyColor, 0.35f, &V.BodyMID);
+		V.Body = NewMesh(A->Cube, A->Solid, BodyColor, 0.15f, &V.BodyMID);
 		V.Eye = NewMesh(A->Cube, A->Glow, BoardStyle::Eye, 5.f);
 		V.Eye->AttachToComponent(V.Body, FAttachmentTransformRules::KeepRelativeTransform);
-		V.Eye->SetRelativeLocation(FVector(48.f, -10.f, 14.f));
+		V.Eye->SetRelativeLocation(FVector(48.f, 0.f, 14.f));
 		V.Eye->SetRelativeScale3D(FVector(0.12f, 0.55f, 0.22f));
 		V.Antenna = NewMesh(A->Sphere, A->Glow, BodyColor, 4.f);
 		V.Antenna->AttachToComponent(V.Body, FAttachmentTransformRules::KeepRelativeTransform);
@@ -550,7 +549,7 @@ void ALevelBoard::SyncBotVisuals(bool bSnap)
 		V.ToScale = TargetScale;
 		if (V.BodyMID)
 		{
-			V.BodyMID->SetScalarParameterValue(TEXT("Glow"), B.bCharged ? 2.5f : 0.35f);
+			V.BodyMID->SetScalarParameterValue(TEXT("Glow"), B.bCharged ? 1.5f : 0.15f);
 			V.BodyMID->SetVectorParameterValue(TEXT("Color"), B.bCharged ? BoardStyle::Charged : (B.bIsClone ? BoardStyle::Clone : BoardStyle::Bot));
 		}
 		ApplyBotPose(V, bSnap ? 1.f : 0.f);
@@ -644,7 +643,7 @@ void ALevelBoard::HandleStepEvents()
 {
 	for (const FSimEventRecord& E : Sim.GetStepEvents())
 	{
-		const FVector At = CellToWorld(E.Cell, -30.f);
+		const FVector At = CellToWorld(E.Cell, 30.f);
 		switch (E.Type)
 		{
 		case ESimEvent::GravityShift:
@@ -688,7 +687,7 @@ void ALevelBoard::HandleStepEvents()
 			UpdateDoorVisuals(true);
 			for (UStaticMeshComponent* D : DoorMeshes)
 			{
-				if (D) SpawnFx(D->GetComponentLocation() + FVector(0, -30, 0), BoardStyle::Good, 0.3f, 1.5f, 0.4f);
+				if (D) SpawnFx(D->GetComponentLocation() + FVector(0, 30, 0), BoardStyle::Good, 0.3f, 1.5f, 0.4f);
 			}
 			break;
 		case ESimEvent::Exited:

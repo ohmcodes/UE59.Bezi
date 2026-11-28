@@ -30,7 +30,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnBoardModeChanged, EBoardMode);
 /**
  * Visual + interactive layer over FBoardSim. Owns the camera, renders the grid as a sheet of blueprint paper,
  * lets the player place parts in Build mode and plays the simulation back with interpolation in Running mode.
- * One cell = 100 units. World X = cell X, world Z = cell Y, the board lies in the Y = 0 plane facing -Y.
+ * One cell = 100 units. World X = cell X, world Z = cell Y, the board lies in the Y = 0 plane facing +Y (camera on +Y looking -Y, so screen-right is +X).
  */
 UCLASS()
 class BEZI_API ALevelBoard : public AActor
