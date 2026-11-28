@@ -86,8 +86,18 @@ namespace HudStyle
 		return Widget;
 	}
 
+	/** Buttons by label, for the -BeziInputTest self test. */
+	TMap<FString, TWeakPtr<SWidget>>& Named()
+	{
+		static TMap<FString, TWeakPtr<SWidget>> Map;
+		return Map;
+	}
+
 	TSharedRef<SButton> MakeButton(const TAttribute<FText>& Label, const FLinearColor& Color, TFunction<void()> OnClick,
-		int32 FontSize = 20, float MinWidth = 0.f)
+		int32 FontSize = 20, float MinWidth = 0.f);
+
+	TSharedRef<SButton> MakeButtonImpl(const TAttribute<FText>& Label, const FLinearColor& Color, TFunction<void()> OnClick,
+		int32 FontSize, float MinWidth)
 	{
 		return Block<SButton>(SNew(SButton)
 			.ButtonStyle(Button())
@@ -104,6 +114,14 @@ namespace HudStyle
 					Text(Label, FontSize, Ink, true)
 				]
 			]);
+	}
+
+	TSharedRef<SButton> MakeButton(const TAttribute<FText>& Label, const FLinearColor& Color, TFunction<void()> OnClick,
+		int32 FontSize, float MinWidth)
+	{
+		TSharedRef<SButton> B = MakeButtonImpl(Label, Color, OnClick, FontSize, MinWidth);
+		Named().Add(Label.Get().ToString(), B);
+		return B;
 	}
 
 	TSharedRef<SWidget> Panel(TSharedRef<SWidget> Content, FMargin Padding = FMargin(20.f))
@@ -133,6 +151,20 @@ void SWorkshopHUD::Construct(const FArguments& InArgs)
 	Rebuild();
 }
 
+bool SWorkshopHUD::FindButtonCenter(const FString& LabelPrefix, FVector2D& OutAbsolute)
+{
+	for (const TPair<FString, TWeakPtr<SWidget>>& It : HudStyle::Named())
+	{
+		TSharedPtr<SWidget> W = It.Value.Pin();
+		if (W.IsValid() && It.Key.StartsWith(LabelPrefix))
+		{
+			OutAbsolute = FVector2D(W->GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2f(0.5f, 0.5f)));
+			return true;
+		}
+	}
+	return false;
+}
+
 bool SWorkshopHUD::IsPointerOverUI()
 {
 	for (const TWeakPtr<SWidget>& W : HudStyle::Blockers())
@@ -149,6 +181,7 @@ bool SWorkshopHUD::IsPointerOverUI()
 void SWorkshopHUD::Rebuild()
 {
 	HudStyle::Blockers().Reset();
+	HudStyle::Named().Reset();
 	AWorkshopPlayerController* PC = Owner.Get();
 	TSharedRef<SWidget> Content = SNullWidget::NullWidget;
 	if (PC)

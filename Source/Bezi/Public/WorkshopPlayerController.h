@@ -71,6 +71,18 @@ private:
 	void ApplyReferenceSolution();
 	void TakeShot(const FString& Name);
 	bool bShotMode = false;
+
+	/** -BeziInputTest: drives the real Slate/viewport input path with synthetic clicks and keys, logs PASS/FAIL, quits. */
+	void TickInputTest(float DeltaTime);
+	void SynthClickAbsolute(const FVector2D& Abs, bool bRight = false);
+	bool SynthClickButton(const FString& LabelPrefix);
+	bool SynthClickCell(const FIntPoint& Cell);
+	void SynthKey(const FKey& Key);
+	void Check(bool bOk, const TCHAR* What);
+	bool bInputTest = false;
+	int32 InputPhase = 0;
+	float InputTimer = 0.f;
+	int32 InputFailures = 0;
 	TArray<int32> ShotLevels;
 	int32 ShotCursor = 0;
 	int32 ShotPhase = 0;

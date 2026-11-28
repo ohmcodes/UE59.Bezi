@@ -54,6 +54,8 @@ void AWorkshopPlayerController::BeginPlay()
 	Board->LoadLevel(LevelLibrary::GetLevels()[0]);
 	ShowScreen(EWorkshopScreen::Title);
 
+	bInputTest = FParse::Param(FCommandLine::Get(), TEXT("BeziInputTest"));
+
 	FString ShotArg;
 	if (FParse::Value(FCommandLine::Get(), TEXT("BeziShots="), ShotArg, false) || FParse::Param(FCommandLine::Get(), TEXT("BeziShots")))
 	{
@@ -182,7 +184,7 @@ void AWorkshopPlayerController::HandleModeChanged(EBoardMode Mode)
 	if (Mode == EBoardMode::Won)
 	{
 		const FLevelDef& L = Board->GetLevel();
-		if (Save && !bShotMode)
+		if (Save && !bShotMode && !bInputTest)
 		{
 			Save->Completed.AddUnique(L.Id);
 			int32& Best = Save->BestParts.FindOrAdd(L.Id, MAX_int32);
@@ -458,6 +460,10 @@ void AWorkshopPlayerController::PlayerTick(float DeltaTime)
 	if (bShotMode)
 	{
 		TickShotMode(DeltaTime);
+	}
+	if (bInputTest)
+	{
+		TickInputTest(DeltaTime);
 	}
 
 	// Fit the camera whenever the viewport (browser canvas) changes size.

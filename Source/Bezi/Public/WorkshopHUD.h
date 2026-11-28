@@ -20,6 +20,8 @@ public:
 	void Rebuild();
 	/** True while the mouse is over a HUD panel or button (the board should ignore it). */
 	static bool IsPointerOverUI();
+	/** Absolute (desktop) centre of the button whose label starts with LabelPrefix. For the input self test. */
+	static bool FindButtonCenter(const FString& LabelPrefix, FVector2D& OutAbsolute);
 
 private:
 	TSharedRef<SWidget> BuildTitle();
