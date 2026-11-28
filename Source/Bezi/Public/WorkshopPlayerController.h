@@ -1,0 +1,79 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/PlayerController.h"
+#include "LevelBoard.h"
+#include "WorkshopPlayerController.generated.h"
+
+class SWorkshopHUD;
+class UBeziSaveGame;
+
+UENUM()
+enum class EWorkshopScreen : uint8
+{
+	Title,
+	LevelSelect,
+	HowTo,
+	Credits,
+	Playing,
+};
+
+/**
+ * Owns the game flow: screens, level loading, mouse building, keyboard shortcuts and progress saving.
+ * The HUD (SWorkshopHUD, Slate built in code) reads state from here and calls back into it.
+ */
+UCLASS()
+class BEZI_API AWorkshopPlayerController : public APlayerController
+{
+	GENERATED_BODY()
+public:
+	AWorkshopPlayerController();
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void PlayerTick(float DeltaTime) override;
+
+	// --- Flow (called by the HUD)
+	void ShowScreen(EWorkshopScreen Screen);
+	EWorkshopScreen GetScreen() const { return Screen; }
+	void PlayLevel(int32 Index);
+	void NextLevel();
+	void ToggleRun();
+	void ResetMachine();
+	void CycleSpeed();
+	void SelectPart(EPart Part);
+
+	// --- State (read by the HUD)
+	ALevelBoard* GetBoard() const { return Board; }
+	int32 GetLevelIndex() const { return LevelIndex; }
+	int32 GetLevelCount() const;
+	EPart GetSelectedPart() const { return SelectedPart; }
+	FIntPoint GetPlacementDir() const { return PlacementDir; }
+	bool IsCompleted(int32 Index) const;
+	int32 GetBestParts(int32 Index) const;
+	int32 GetParParts(int32 Index) const;
+	int32 GetCompletedCount() const;
+	FText GetStatusText() const { return StatusText; }
+	bool IsLastLevel() const { return LevelIndex >= GetLevelCount() - 1; }
+
+private:
+	void HandleModeChanged(EBoardMode Mode);
+	void UpdateHover();
+	void HandleClick(bool bRight);
+	bool GetMouseCell(FIntPoint& OutCell) const;
+	void SetStatus(const FText& Text) { StatusText = Text; }
+	void LoadProgress();
+	void SaveProgress();
+	void RefreshHUD();
+
+	UPROPERTY(Transient) TObjectPtr<ALevelBoard> Board;
+	UPROPERTY(Transient) TObjectPtr<UBeziSaveGame> Save;
+
+	TSharedPtr<SWorkshopHUD> HUD;
+	EWorkshopScreen Screen = EWorkshopScreen::Title;
+	int32 LevelIndex = 0;
+	EPart SelectedPart = EPart::None;
+	FIntPoint PlacementDir = FIntPoint(0, 1);
+	FText StatusText;
+	FVector2D LastViewportSize = FVector2D::ZeroVector;
+};

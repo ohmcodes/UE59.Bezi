@@ -1,0 +1,31 @@
+# Unreal generated
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/Web/
+Build/Win64/
+Build/Package/
+Platforms/*/Binaries/
+Platforms/*/Intermediate/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+# IDE
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+*.suo
+*.sdf
+*.VC.db
+*.opensdf
+*.code-workspace
+# Local tool state
+.claude/settings.local.json
+.mcp.json
+*.pyc
+__pycache__/
+Build/*/FileOpenOrder/
+Build/*/PipelineCaches/
+RawAssets/**/*.tmp

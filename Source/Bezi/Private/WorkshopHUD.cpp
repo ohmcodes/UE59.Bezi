@@ -1,0 +1,475 @@
+#include "WorkshopHUD.h"
+
+#include "BeziArtSet.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "LevelLibrary.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/Layout/SSpacer.h"
+#include "Widgets/Layout/SUniformGridPanel.h"
+#include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Text/STextBlock.h"
+#include "WorkshopPlayerController.h"
+
+#define LOCTEXT_NAMESPACE "WorkshopHUD"
+
+namespace HudStyle
+{
+	const FLinearColor Ink(0.92f, 0.97f, 1.0f);
+	const FLinearColor Dim(0.55f, 0.68f, 0.9f);
+	const FLinearColor Accent(0.3f, 0.85f, 1.0f);
+	const FLinearColor PanelColor(0.01f, 0.04f, 0.12f, 0.82f);
+	const FLinearColor RunGreen(0.15f, 0.8f, 0.35f);
+	const FLinearColor StopRed(0.9f, 0.25f, 0.2f);
+	const FLinearColor Neutral(0.16f, 0.3f, 0.55f);
+
+	FSlateFontInfo Font(int32 Size, bool bBold = false)
+	{
+		if (UBeziArtSet* Art = UBeziArtSet::Get())
+		{
+			if (Art->Font)
+			{
+				return FSlateFontInfo(Art->Font, Size, bBold ? TEXT("Bold") : TEXT("Regular"));
+			}
+		}
+		return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
+	}
+
+	const FSlateBrush* PanelBrush()
+	{
+		static FSlateRoundedBoxBrush Brush(PanelColor, 10.f, FLinearColor(0.3f, 0.6f, 1.0f, 0.35f), 1.5f);
+		return &Brush;
+	}
+
+	const FButtonStyle* Button()
+	{
+		static FButtonStyle Style = []
+		{
+			FButtonStyle S;
+			S.SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.82f, 0.82f, 0.82f), 8.f));
+			S.SetHovered(FSlateRoundedBoxBrush(FLinearColor::White, 8.f, FLinearColor::White, 2.f));
+			S.SetPressed(FSlateRoundedBoxBrush(FLinearColor(0.6f, 0.6f, 0.6f), 8.f));
+			S.SetDisabled(FSlateRoundedBoxBrush(FLinearColor(0.3f, 0.3f, 0.3f, 0.5f), 8.f));
+			S.SetNormalPadding(FMargin(14.f, 8.f));
+			S.SetPressedPadding(FMargin(14.f, 9.f, 14.f, 7.f));
+			return S;
+		}();
+		return &Style;
+	}
+
+	TSharedRef<STextBlock> Text(const TAttribute<FText>& InText, int32 Size, const FLinearColor& Color = Ink, bool bBold = false)
+	{
+		return SNew(STextBlock)
+			.Text(InText)
+			.Font(Font(Size, bBold))
+			.ColorAndOpacity(Color)
+			.ShadowOffset(FVector2D(1.f, 1.f))
+			.ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.6f));
+	}
+
+	TSharedRef<SButton> MakeButton(const TAttribute<FText>& Label, const FLinearColor& Color, TFunction<void()> OnClick,
+		int32 FontSize = 20, float MinWidth = 0.f)
+	{
+		return SNew(SButton)
+			.ButtonStyle(Button())
+			.ButtonColorAndOpacity(Color)
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
+			[
+				SNew(SBox)
+				.MinDesiredWidth(MinWidth)
+				.HAlign(HAlign_Center)
+				[
+					Text(Label, FontSize, Ink, true)
+				]
+			];
+	}
+
+	TSharedRef<SWidget> Panel(TSharedRef<SWidget> Content, FMargin Padding = FMargin(20.f))
+	{
+		return SNew(SBorder)
+			.BorderImage(PanelBrush())
+			.Padding(Padding)
+			[
+				Content
+			];
+	}
+
+	FText DirName(const FIntPoint& D)
+	{
+		if (D == BoardDirs::Up) return LOCTEXT("Up", "UP");
+		if (D == BoardDirs::Down) return LOCTEXT("Down", "DOWN");
+		if (D == BoardDirs::Left) return LOCTEXT("Left", "LEFT");
+		return LOCTEXT("Right", "RIGHT");
+	}
+}
+
+void SWorkshopHUD::Construct(const FArguments& InArgs)
+{
+	Owner = InArgs._Owner;
+	SetVisibility(EVisibility::SelfHitTestInvisible);
+	Rebuild();
+}
+
+void SWorkshopHUD::Rebuild()
+{
+	AWorkshopPlayerController* PC = Owner.Get();
+	TSharedRef<SWidget> Content = SNullWidget::NullWidget;
+	if (PC)
+	{
+		switch (PC->GetScreen())
+		{
+		case EWorkshopScreen::Title:       Content = BuildTitle(); break;
+		case EWorkshopScreen::LevelSelect: Content = BuildLevelSelect(); break;
+		case EWorkshopScreen::HowTo:       Content = BuildHowTo(); break;
+		case EWorkshopScreen::Credits:     Content = BuildCredits(); break;
+		case EWorkshopScreen::Playing:     Content = BuildPlaying(); break;
+		}
+	}
+	ChildSlot
+	[
+		SNew(SScaleBox)
+		.Stretch(EStretch::UserSpecified)
+		.UserSpecifiedScale_Lambda([this]()
+		{
+			// Scale the UI with the canvas height so it reads the same in a small itch.io embed and full screen.
+			const float H = GetCachedGeometry().GetLocalSize().Y;
+			return H > 1.f ? FMath::Clamp(H / 900.f, 0.55f, 1.6f) : 1.f;
+		})
+		.Visibility(EVisibility::SelfHitTestInvisible)
+		[
+			Content
+		]
+	];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+TSharedRef<SWidget> SWorkshopHUD::BuildTitle()
+{
+	TWeakObjectPtr<AWorkshopPlayerController> W = Owner;
+	using namespace HudStyle;
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+			.BorderBackgroundColor(FLinearColor(0.f, 0.01f, 0.05f, 0.55f))
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			Panel(
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+				[ Text(LOCTEXT("Title", "PARADOX WORKSHOP"), 64, Accent, true) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 26)
+				[ Text(LOCTEXT("Tag", "Reality has rules. You have parts."), 24, Ink) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
+				[
+					MakeButton(TAttribute<FText>::CreateLambda([W]()
+					{
+						return (W.IsValid() && W->GetCompletedCount() > 0) ? LOCTEXT("Continue", "CONTINUE") : LOCTEXT("Start", "START");
+					}), RunGreen, [W]()
+					{
+						if (!W.IsValid()) return;
+						int32 Next = 0;
+						while (Next < W->GetLevelCount() - 1 && W->IsCompleted(Next)) ++Next;
+						W->PlayLevel(Next);
+					}, 26, 280.f)
+				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
+				[ MakeButton(LOCTEXT("Levels", "LEVELS"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::LevelSelect); }, 22, 280.f) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
+				[ MakeButton(LOCTEXT("HowTo", "HOW TO PLAY"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::HowTo); }, 22, 280.f) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
+				[ MakeButton(LOCTEXT("Credits", "CREDITS"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Credits); }, 22, 280.f) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 22, 0, 0)
+				[ Text(LOCTEXT("Footer", "Bezi Jam 15  |  UNREAL + BLUEPRINT  |  Mouse to build, Space to run"), 15, Dim) ],
+				FMargin(48.f, 36.f))
+		];
+}
+
+TSharedRef<SWidget> SWorkshopHUD::BuildLevelSelect()
+{
+	TWeakObjectPtr<AWorkshopPlayerController> W = Owner;
+	using namespace HudStyle;
+	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(8.f));
+	const TArray<FLevelDef>& Levels = LevelLibrary::GetLevels();
+	for (int32 i = 0; i < Levels.Num(); ++i)
+	{
+		const bool bDone = W.IsValid() && W->IsCompleted(i);
+		const FText Label = FText::Format(LOCTEXT("LevelBtn", "{0}\n{1}{2}"), FText::FromString(Levels[i].Id),
+			FText::FromString(Levels[i].Name), bDone ? LOCTEXT("Done", "\nDELIVERED") : FText::GetEmpty());
+		Grid->AddSlot(i % 4, i / 4)
+		[
+			SNew(SButton)
+			.ButtonStyle(Button())
+			.ButtonColorAndOpacity(bDone ? FLinearColor(0.1f, 0.5f, 0.3f) : Neutral)
+			.OnClicked_Lambda([W, i]() { if (W.IsValid()) W->PlayLevel(i); return FReply::Handled(); })
+			[
+				SNew(SBox).WidthOverride(200.f).HeightOverride(96.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Text(Label).Font(Font(18, true)).ColorAndOpacity(Ink).Justification(ETextJustify::Center)
+				]
+			]
+		];
+	}
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+			.BorderBackgroundColor(FLinearColor(0.f, 0.01f, 0.05f, 0.6f))
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			Panel(
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 12)
+				[ Text(LOCTEXT("Select", "WORK ORDERS"), 40, Accent, true) ]
+				+ SVerticalBox::Slot().AutoHeight()
+				[ Grid ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 16, 0, 0)
+				[ MakeButton(LOCTEXT("Back", "BACK"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Title); }, 20, 180.f) ],
+				FMargin(32.f))
+		];
+}
+
+TSharedRef<SWidget> SWorkshopHUD::BuildHowTo()
+{
+	TWeakObjectPtr<AWorkshopPlayerController> W = Owner;
+	using namespace HudStyle;
+	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 14)
+		[ Text(LOCTEXT("HowTitle", "HOW TO PLAY"), 40, Accent, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+		[ SNew(STextBlock).Font(Font(19)).ColorAndOpacity(Ink).AutoWrapText(true)
+			.Text(LOCTEXT("How1", "Your courier walks on its own. It falls when nothing holds it up and turns around at walls. You can't steer it. You can only build the world it walks through.")) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+		[ SNew(STextBlock).Font(Font(19)).ColorAndOpacity(Ink).AutoWrapText(true)
+			.Text(LOCTEXT("How2", "BUILD: pick a part in the tray (or press 1-5), then click an empty cell. Click a part again to pick it up. Right-click removes it, or rotates an arrow. R rotates too.")) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 12)
+		[ SNew(STextBlock).Font(Font(19)).ColorAndOpacity(Ink).AutoWrapText(true)
+			.Text(LOCTEXT("How3", "RUN (Space) to test your machine. Stop at any time to tweak it. F changes speed. Fewer parts is more elegant.")) ];
+	for (int32 P = 1; P < (int32)EPart::Count; ++P)
+	{
+		Box->AddSlot().AutoHeight().Padding(0, 3)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)
+			[ SNew(SBox).WidthOverride(200.f)[ Text(PartInfo::DisplayName((EPart)P), 19, PartInfo::Color((EPart)P), true) ] ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[ SNew(STextBlock).Font(Font(17)).ColorAndOpacity(Ink).AutoWrapText(true).Text(PartInfo::Description((EPart)P)) ]
+		];
+	}
+	Box->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 18, 0, 0)
+	[ MakeButton(LOCTEXT("Back2", "BACK"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Title); }, 20, 180.f) ];
+
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.01f, 0.05f, 0.6f))
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(900.f)[ Panel(Box, FMargin(36.f)) ]
+		];
+}
+
+TSharedRef<SWidget> SWorkshopHUD::BuildCredits()
+{
+	TWeakObjectPtr<AWorkshopPlayerController> W = Owner;
+	using namespace HudStyle;
+	const bool bAllDone = W.IsValid() && W->GetCompletedCount() >= W->GetLevelCount();
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.01f, 0.05f, 0.6f))
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(820.f)
+			[
+				Panel(
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 12)
+					[ Text(bAllDone ? LOCTEXT("AllDone", "ALL DELIVERIES COMPLETE") : LOCTEXT("CreditsTitle", "CREDITS"), 36, Accent, true) ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+					[ SNew(STextBlock).Font(Font(19)).ColorAndOpacity(Ink).AutoWrapText(true).Justification(ETextJustify::Center)
+						.Text(LOCTEXT("Cred1", "Paradox Workshop\nDesign & development: ohmcodes\nBuilt in Unreal Engine 5.9 (WebAssembly + WebGPU preview) with Claude Code.\nMade in 4 days for Bezi Jam 15. Themes: UNREAL + BLUEPRINT.")) ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 12)
+					[ SNew(STextBlock).Font(Font(16)).ColorAndOpacity(Dim).AutoWrapText(true).Justification(ETextJustify::Center)
+						.Text(LOCTEXT("Cred2", "All visuals are built from engine primitives. All sounds were synthesized for this game. Font: Roboto (Apache 2.0).")) ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 12, 0, 0)
+					[ MakeButton(LOCTEXT("Back3", "BACK"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Title); }, 20, 180.f) ],
+					FMargin(36.f))
+			]
+		];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+TSharedRef<SWidget> SWorkshopHUD::BuildPlaying()
+{
+	TWeakObjectPtr<AWorkshopPlayerController> W = Owner;
+	using namespace HudStyle;
+	AWorkshopPlayerController* PC = Owner.Get();
+	ALevelBoard* Board = PC ? PC->GetBoard() : nullptr;
+	if (!Board) return SNullWidget::NullWidget;
+	const FLevelDef& Level = Board->GetLevel();
+	const bool bBuild = Board->GetMode() == EBoardMode::Build;
+
+	// Tray.
+	TSharedRef<SHorizontalBox> Tray = SNew(SHorizontalBox);
+	int32 KeyNum = 0;
+	for (int32 P = 1; P < (int32)EPart::Count; ++P)
+	{
+		const EPart Part = (EPart)P;
+		++KeyNum;
+		if (Level.TrayCount(Part) <= 0) continue;
+		Tray->AddSlot().AutoWidth().Padding(6.f, 0.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(Button())
+			.IsEnabled(bBuild)
+			.ButtonColorAndOpacity_Lambda([W, Part]()
+			{
+				const bool bSel = W.IsValid() && W->GetSelectedPart() == Part;
+				const FLinearColor C = PartInfo::Color(Part);
+				return FSlateColor(bSel ? C : C * 0.35f + FLinearColor(0.02f, 0.05f, 0.12f) * 0.65f);
+			})
+			.OnClicked_Lambda([W, Part]() { if (W.IsValid()) { W->SelectPart(Part); } return FReply::Handled(); })
+			[
+				SNew(SBox).MinDesiredWidth(150.f).HAlign(HAlign_Center)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[ Text(PartInfo::DisplayName(Part), 17, Ink, true) ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[
+						Text(TAttribute<FText>::CreateLambda([W, Part, KeyNum]()
+						{
+							ALevelBoard* B = W.IsValid() ? W->GetBoard() : nullptr;
+							const int32 Left = B ? B->GetRemaining(Part) : 0;
+							if (Part == EPart::Arrow && W.IsValid())
+							{
+								return FText::Format(LOCTEXT("TrayArrow", "x{0}   [{1}]   {2}"), Left, KeyNum, DirName(W->GetPlacementDir()));
+							}
+							return FText::Format(LOCTEXT("TrayCount", "x{0}   [{1}]"), Left, KeyNum);
+						}), 15, Ink)
+					]
+				]
+			]
+		];
+	}
+
+	TSharedRef<SOverlay> Root = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+		// Top-left: level card.
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20.f)
+		[
+			SNew(SBox).MaxDesiredWidth(720.f)
+			[
+				Panel(
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[ Text(FText::Format(LOCTEXT("LevelOf", "WORK ORDER {0} / {1}"), PC->GetLevelIndex() + 1, PC->GetLevelCount()), 15, Dim, true) ]
+					+ SVerticalBox::Slot().AutoHeight()
+					[ Text(FText::FromString(Level.Name), 30, Ink, true) ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+					[ SNew(STextBlock).Text(FText::FromString(Level.Hint)).Font(Font(17)).ColorAndOpacity(Ink).AutoWrapText(true) ],
+					FMargin(18.f, 12.f))
+			]
+		]
+		// Top-right: menu buttons.
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)
+			[ MakeButton(LOCTEXT("Clear", "CLEAR"), Neutral, [W]() { if (W.IsValid()) W->ResetMachine(); }, 17) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)
+			[ MakeButton(LOCTEXT("Menu", "LEVELS"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::LevelSelect); }, 17) ]
+		]
+		// Bottom: status line, tray, run controls.
+		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20.f)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 10)
+			[
+				Text(TAttribute<FText>::CreateLambda([W]() { return W.IsValid() ? W->GetStatusText() : FText::GetEmpty(); }), 18, Ink)
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Left).VAlign(VAlign_Center)
+				[
+					MakeButton(TAttribute<FText>::CreateLambda([W]()
+					{
+						ALevelBoard* B = W.IsValid() ? W->GetBoard() : nullptr;
+						return FText::Format(LOCTEXT("Speed", "SPEED x{0}"), FText::AsNumber(B ? (int32)B->GetSpeed() : 1));
+					}), Neutral, [W]() { if (W.IsValid()) W->CycleSpeed(); }, 17)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[ Tray ]
+				+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Center)
+				[
+					MakeButton(bBuild ? LOCTEXT("Run", "RUN  [Space]") : LOCTEXT("Stop", "STOP  [Space]"),
+						bBuild ? RunGreen : StopRed, [W]() { if (W.IsValid()) W->ToggleRun(); }, 24, 200.f)
+				]
+			]
+		];
+
+	const EBoardMode Mode = Board->GetMode();
+	if (Mode == EBoardMode::Won || Mode == EBoardMode::Failed)
+	{
+		Root->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)[ BuildResultBanner() ];
+	}
+	return Root;
+}
+
+TSharedRef<SWidget> SWorkshopHUD::BuildResultBanner()
+{
+	TWeakObjectPtr<AWorkshopPlayerController> W = Owner;
+	using namespace HudStyle;
+	AWorkshopPlayerController* PC = Owner.Get();
+	ALevelBoard* Board = PC->GetBoard();
+	const bool bWon = Board->GetMode() == EBoardMode::Won;
+
+	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	if (bWon)
+	{
+		const int32 Used = Board->GetPlayerPartCount();
+		const int32 Par = PC->GetParParts(PC->GetLevelIndex());
+		const FText Rating = Used < Par ? LOCTEXT("Genius", "PARADOX GENIUS: fewer parts than the designer!")
+			: (Used == Par ? LOCTEXT("Elegant", "ELEGANT: matched the designer's machine.")
+			: FText::Format(LOCTEXT("Works", "IT WORKS. The designer used {0} parts. Can you?"), Par));
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center)[ Text(LOCTEXT("Delivered", "DELIVERED!"), 52, RunGreen, true) ];
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
+		[ Text(FText::Format(LOCTEXT("Stats", "{0} parts  |  {1} steps"), Used, Board->GetStepCount()), 20, Ink) ];
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 2, 0, 16)[ Text(Rating, 18, Accent) ];
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
+			[ MakeButton(LOCTEXT("Rebuild", "REBUILD"), Neutral, [W]() { if (W.IsValid()) W->ToggleRun(); }, 20, 160.f) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
+			[ MakeButton(PC->IsLastLevel() ? LOCTEXT("Finish", "FINISH") : LOCTEXT("Next", "NEXT  [Space]"), RunGreen,
+				[W]() { if (W.IsValid()) W->NextLevel(); }, 22, 200.f) ]
+		];
+	}
+	else
+	{
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center)[ Text(LOCTEXT("Failed", "MACHINE MALFUNCTION"), 40, StopRed, true) ];
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 16)[ Text(FText::FromString(Board->GetFailReason()), 20, Ink) ];
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center)
+		[ MakeButton(LOCTEXT("Tweak", "TWEAK MACHINE  [Space]"), Neutral, [W]() { if (W.IsValid()) W->ToggleRun(); }, 22, 260.f) ];
+	}
+	return Panel(Box, FMargin(40.f, 26.f));
+}
+
+#undef LOCTEXT_NAMESPACE
