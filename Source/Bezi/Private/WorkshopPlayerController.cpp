@@ -101,6 +101,7 @@ void AWorkshopPlayerController::ShowScreen(EWorkshopScreen NewScreen)
 	Screen = NewScreen;
 	if (Board && Screen != EWorkshopScreen::Playing)
 	{
+		Board->StopRun();
 		Board->ClearHover();
 	}
 	RefreshHUD();
@@ -278,7 +279,7 @@ bool AWorkshopPlayerController::GetMouseCell(FIntPoint& OutCell) const
 
 void AWorkshopPlayerController::UpdateHover()
 {
-	if (!Board || Screen != EWorkshopScreen::Playing || Board->GetMode() != EBoardMode::Build)
+	if (!Board || Screen != EWorkshopScreen::Playing || Board->GetMode() != EBoardMode::Build || SWorkshopHUD::IsPointerOverUI())
 	{
 		if (Board) Board->ClearHover();
 		return;
@@ -300,7 +301,7 @@ void AWorkshopPlayerController::UpdateHover()
 
 void AWorkshopPlayerController::HandleClick(bool bRight)
 {
-	if (!Board || Screen != EWorkshopScreen::Playing || Board->GetMode() != EBoardMode::Build)
+	if (!Board || Screen != EWorkshopScreen::Playing || Board->GetMode() != EBoardMode::Build || SWorkshopHUD::IsPointerOverUI())
 	{
 		return;
 	}
@@ -323,10 +324,12 @@ void AWorkshopPlayerController::HandleClick(bool bRight)
 	if (Board->HasPlayerPartAt(Cell))
 	{
 		// Pick it back up so it can be re-placed (and select that part type).
-		const EPart Picked = Board->RemovePartAt(Cell);
+		FPlacedPart Removed;
+		const EPart Picked = Board->RemovePartAt(Cell, &Removed);
 		if (Picked != EPart::None)
 		{
 			SelectedPart = Picked;
+			if (Picked == EPart::Arrow) PlacementDir = Removed.Dir;
 			SetStatus(LOCTEXT("PickedUp", "Picked up. Click an empty cell to place it again."));
 		}
 		RefreshHUD();
@@ -337,7 +340,18 @@ void AWorkshopPlayerController::HandleClick(bool bRight)
 	switch (Board->PlacePart(SelectedPart, Cell, PlacementDir))
 	{
 	case EPlaceResult::Ok:
-		SetStatus(SelectedPart == EPart::Arrow ? LOCTEXT("PlacedArrow", "Right-click the arrow (or press R) to rotate it.") : PartInfo::Description(SelectedPart));
+		if (SelectedPart == EPart::Arrow)
+		{
+			SetStatus(LOCTEXT("PlacedArrow", "Right-click the arrow (or press R) to rotate it."));
+		}
+		else if (SelectedPart == EPart::Portal && (Board->GetLevel().TrayCount(EPart::Portal) - Board->GetRemaining(EPart::Portal)) % 2 == 1)
+		{
+			SetStatus(LOCTEXT("PortalHalf", "Portals work in pairs. Place the other end."));
+		}
+		else
+		{
+			SetStatus(PartInfo::Description(SelectedPart));
+		}
 		if (Board->GetRemaining(SelectedPart) <= 0)
 		{
 			// Auto-select the next part type that still has stock.
@@ -476,15 +490,15 @@ void AWorkshopPlayerController::PlayerTick(float DeltaTime)
 			}
 		}
 		if (WasInputKeyJustPressed(EKeys::F)) CycleSpeed();
-		if (WasInputKeyJustPressed(EKeys::BackSpace) || WasInputKeyJustPressed(EKeys::Delete)) ResetMachine();
-		if (WasInputKeyJustPressed(EKeys::Escape)) ShowScreen(EWorkshopScreen::LevelSelect);
+		if ((WasInputKeyJustPressed(EKeys::BackSpace) || WasInputKeyJustPressed(EKeys::Delete)) && Board->GetMode() == EBoardMode::Build) ResetMachine();
+		if (WasInputKeyJustPressed(EKeys::Escape) || WasInputKeyJustPressed(EKeys::M)) ShowScreen(EWorkshopScreen::LevelSelect);
 		const FKey NumKeys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five };
 		for (int32 i = 0; i < 5; ++i)
 		{
 			if (WasInputKeyJustPressed(NumKeys[i])) { SelectPart((EPart)(i + 1)); RefreshHUD(); }
 		}
 	}
-	else if (WasInputKeyJustPressed(EKeys::Escape))
+	else if (WasInputKeyJustPressed(EKeys::Escape) || WasInputKeyJustPressed(EKeys::M))
 	{
 		ShowScreen(EWorkshopScreen::Title);
 	}

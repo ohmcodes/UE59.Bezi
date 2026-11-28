@@ -72,10 +72,24 @@ namespace HudStyle
 			.ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.6f));
 	}
 
+	/** Widgets that should swallow the mouse: the board ignores hover/clicks while the pointer is over one of them. */
+	TArray<TWeakPtr<SWidget>>& Blockers()
+	{
+		static TArray<TWeakPtr<SWidget>> List;
+		return List;
+	}
+
+	template <typename T>
+	TSharedRef<T> Block(TSharedRef<T> Widget)
+	{
+		Blockers().Add(Widget);
+		return Widget;
+	}
+
 	TSharedRef<SButton> MakeButton(const TAttribute<FText>& Label, const FLinearColor& Color, TFunction<void()> OnClick,
 		int32 FontSize = 20, float MinWidth = 0.f)
 	{
-		return SNew(SButton)
+		return Block<SButton>(SNew(SButton)
 			.ButtonStyle(Button())
 			.IsFocusable(false)
 			.ButtonColorAndOpacity(Color)
@@ -89,17 +103,18 @@ namespace HudStyle
 				[
 					Text(Label, FontSize, Ink, true)
 				]
-			];
+			]);
 	}
 
 	TSharedRef<SWidget> Panel(TSharedRef<SWidget> Content, FMargin Padding = FMargin(20.f))
 	{
-		return SNew(SBorder)
+		return Block<SBorder>(SNew(SBorder)
 			.BorderImage(PanelBrush())
 			.Padding(Padding)
+			.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 			[
 				Content
-			];
+			]);
 	}
 
 	FText DirName(const FIntPoint& D)
@@ -118,8 +133,22 @@ void SWorkshopHUD::Construct(const FArguments& InArgs)
 	Rebuild();
 }
 
+bool SWorkshopHUD::IsPointerOverUI()
+{
+	for (const TWeakPtr<SWidget>& W : HudStyle::Blockers())
+	{
+		TSharedPtr<SWidget> Pinned = W.Pin();
+		if (Pinned.IsValid() && Pinned->IsHovered())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void SWorkshopHUD::Rebuild()
 {
+	HudStyle::Blockers().Reset();
 	AWorkshopPlayerController* PC = Owner.Get();
 	TSharedRef<SWidget> Content = SNullWidget::NullWidget;
 	if (PC)
@@ -287,7 +316,11 @@ TSharedRef<SWidget> SWorkshopHUD::BuildCredits()
 {
 	TWeakObjectPtr<AWorkshopPlayerController> W = Owner;
 	using namespace HudStyle;
-	const bool bAllDone = W.IsValid() && W->GetCompletedCount() >= W->GetLevelCount();
+	bool bAllDone = W.IsValid();
+	for (int32 i = 0; W.IsValid() && i < W->GetLevelCount(); ++i)
+	{
+		bAllDone &= W->IsCompleted(i);
+	}
 	return SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
@@ -336,7 +369,7 @@ TSharedRef<SWidget> SWorkshopHUD::BuildPlaying()
 		if (Level.TrayCount(Part) <= 0) continue;
 		Tray->AddSlot().AutoWidth().Padding(6.f, 0.f)
 		[
-			SNew(SButton)
+			Block<SButton>(SNew(SButton)
 			.ButtonStyle(Button())
 			.IsFocusable(false)
 			.IsEnabled(bBuild)
@@ -367,7 +400,7 @@ TSharedRef<SWidget> SWorkshopHUD::BuildPlaying()
 						}), 15, Ink)
 					]
 				]
-			]
+			])
 		];
 	}
 
@@ -395,7 +428,7 @@ TSharedRef<SWidget> SWorkshopHUD::BuildPlaying()
 			+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)
 			[ MakeButton(LOCTEXT("Clear", "CLEAR"), Neutral, [W]() { if (W.IsValid()) W->ResetMachine(); }, 17) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)
-			[ MakeButton(LOCTEXT("Menu", "LEVELS"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::LevelSelect); }, 17) ]
+			[ MakeButton(LOCTEXT("Menu", "LEVELS  [M]"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::LevelSelect); }, 17) ]
 		]
 		// Bottom: status line, tray, run controls.
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20.f)

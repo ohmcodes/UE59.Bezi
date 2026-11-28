@@ -48,7 +48,7 @@ public:
 	EPlaceResult CanPlace(EPart Part, const FIntPoint& Cell) const;
 	EPlaceResult PlacePart(EPart Part, const FIntPoint& Cell, const FIntPoint& Dir);
 	/** Removes the player part at Cell. Returns its type, or None. */
-	EPart RemovePartAt(const FIntPoint& Cell);
+	EPart RemovePartAt(const FIntPoint& Cell, FPlacedPart* OutPart = nullptr);
 	/** Rotates a player arrow at Cell clockwise. Returns true if there was one. */
 	bool RotateArrowAt(const FIntPoint& Cell);
 	void ClearPlayerParts();
@@ -132,6 +132,8 @@ private:
 	void SetMode(EBoardMode NewMode);
 	void UpdateDoorVisuals(bool bOpen);
 	static FQuat BotRotation(const FIntPoint& Gravity, const FIntPoint& Walk);
+	/** Where a courier mesh sits in its cell: small couriers rest on their floor. */
+	static FVector BotRestLocation(const FBotState& B);
 
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;

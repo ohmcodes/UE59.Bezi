@@ -18,6 +18,8 @@ public:
 
 	void Construct(const FArguments& InArgs);
 	void Rebuild();
+	/** True while the mouse is over a HUD panel or button (the board should ignore it). */
+	static bool IsPointerOverUI();
 
 private:
 	TSharedRef<SWidget> BuildTitle();

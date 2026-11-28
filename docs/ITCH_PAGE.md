@@ -1,4 +1,4 @@
-# itch.io page copy (paste-ready)
+﻿# itch.io page copy (paste-ready)
 
 **Title:** Paradox Workshop
 **Short description / tagline:** Reality has rules. You have parts.
@@ -33,7 +33,7 @@ Place reality-breaking parts on a blueprint grid, press **RUN**, and watch your 
 
 ### Controls
 - **Left-click:** place or pick up a part. **Right-click:** remove, or rotate an arrow.
-- **1-5:** pick a part. **R:** rotate. **Space:** run/stop. **F:** speed. **Backspace:** clear. **Esc:** levels.
+- **1-5:** pick a part. **R:** rotate. **Space:** run/stop. **F:** speed. **Backspace:** clear. **M / Esc:** levels.
 
 ### Browser support
 Desktop **Chrome or Edge** recommended. The game needs WebGPU. Firefox 141+ on Windows works but loads slower. If your browser can't run it, grab the **Windows download**.

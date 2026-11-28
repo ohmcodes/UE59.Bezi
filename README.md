@@ -1,4 +1,4 @@
-# Paradox Workshop
+﻿# Paradox Workshop
 
 > Reality has rules. You have parts.
 
@@ -25,7 +25,7 @@ A courier bot walks on its own: it falls, walks forward and turns at walls. You 
 **Controls:**
 - Left-click: place or pick up a part.
 - Right-click: remove a part, or rotate an arrow.
-- `1`-`5`: select a part. `R`: rotate. `Space`: run/stop. `F`: speed. `Backspace`: clear. `Esc`: levels.
+- `1`-`5`: select a part. `R`: rotate. `Space`: run/stop. `F`: speed. `Backspace`: clear. `M` / `Esc`: levels.
 
 ## Build from source
 Requires UE 5.9 at `D:\UE5 Engines\UE_5.9` (edit `Tools\Env.ps1` for another path) and emscripten 6.0.10 for the web build.

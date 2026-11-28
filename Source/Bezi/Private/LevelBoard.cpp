@@ -132,13 +132,20 @@ FIntPoint ALevelBoard::WorldToCell(const FVector& World) const
 
 void ALevelBoard::LoadLevel(const FLevelDef& InLevel)
 {
-	Level = InLevel;
 	FString Error;
-	if (!FBoardSim::ParseLevel(Level, Tiles, StartCell, StartWalk, LockedParts, &Error))
+	TArray<ETile> NewTiles;
+	FIntPoint NewStart, NewWalk;
+	TArray<FPlacedPart> NewLocked;
+	if (!FBoardSim::ParseLevel(InLevel, NewTiles, NewStart, NewWalk, NewLocked, &Error))
 	{
 		UE_LOG(LogTemp, Error, TEXT("Bad level: %s"), *Error);
 		return;
 	}
+	Level = InLevel;
+	Tiles = MoveTemp(NewTiles);
+	StartCell = NewStart;
+	StartWalk = NewWalk;
+	LockedParts = MoveTemp(NewLocked);
 	PlayerParts.Reset();
 	Mode = EBoardMode::Build;
 	FailReason.Reset();
@@ -408,12 +415,13 @@ EPlaceResult ALevelBoard::PlacePart(EPart Part, const FIntPoint& Cell, const FIn
 	return R;
 }
 
-EPart ALevelBoard::RemovePartAt(const FIntPoint& Cell)
+EPart ALevelBoard::RemovePartAt(const FIntPoint& Cell, FPlacedPart* OutPart)
 {
 	if (Mode != EBoardMode::Build) return EPart::None;
 	const int32 Index = PlayerParts.IndexOfByPredicate([&Cell](const FPlacedPart& P) { return P.Cell == Cell; });
 	if (Index == INDEX_NONE) return EPart::None;
 	const EPart Type = PlayerParts[Index].Type;
+	if (OutPart) *OutPart = PlayerParts[Index];
 	PlayerParts.RemoveAt(Index);
 	RebuildPartVisuals();
 	PlaySound(TEXT("click"));
@@ -500,6 +508,12 @@ void ALevelBoard::ClearHover()
 // ---------------------------------------------------------------------------------------------------------------------
 // Bots
 
+FVector ALevelBoard::BotRestLocation(const FBotState& B)
+{
+	const float LiveScale = B.bSmall ? 0.45f : 0.62f;
+	return FVector(B.Pos.X * 100.f, 0.f, B.Pos.Y * 100.f) + FVector(B.Gravity.X, 0.f, B.Gravity.Y) * (50.f - LiveScale * 50.f);
+}
+
 FQuat ALevelBoard::BotRotation(const FIntPoint& Gravity, const FIntPoint& Walk)
 {
 	const FVector Up(-Gravity.X, 0.f, -Gravity.Y);
@@ -535,16 +549,14 @@ void ALevelBoard::SyncBotVisuals(bool bSnap)
 	{
 		const FBotState& B = Bots[i];
 		FBotVisual& V = BotVisuals[i];
-		const FVector Target(B.Pos.X * BoardStyle::Cell, 0.f, B.Pos.Y * BoardStyle::Cell);
+		const FVector Target = BotRestLocation(B);
 		const FQuat TargetRot = BotRotation(B.Gravity, B.Walk);
 		float TargetScale = B.bSmall ? 0.45f : 0.62f;
 		if (B.bDead || B.bExited) TargetScale = 0.f;
-		// Small bots sit on their floor instead of floating in the middle of the cell.
-		const FVector Floor = FVector(B.Gravity.X, 0.f, B.Gravity.Y) * (50.f - TargetScale * 50.f);
-		V.FromLoc = bSnap ? Target + Floor : V.ToLoc;
+		V.FromLoc = bSnap ? Target : V.ToLoc;
 		V.FromRot = bSnap ? TargetRot : V.ToRot;
 		V.FromScale = bSnap ? TargetScale : V.ToScale;
-		V.ToLoc = Target + Floor;
+		V.ToLoc = Target;
 		V.ToRot = TargetRot;
 		V.ToScale = TargetScale;
 		if (V.BodyMID)
@@ -666,8 +678,9 @@ void ALevelBoard::HandleStepEvents()
 				// Snap: a portal is a cut, not a slide.
 				FBotVisual& V = BotVisuals[E.BotIndex];
 				const FBotState& B = Sim.GetBots()[E.BotIndex];
-				V.ToLoc = FVector(B.Pos.X * BoardStyle::Cell, 0.f, B.Pos.Y * BoardStyle::Cell);
+				V.ToLoc = BotRestLocation(B);
 				V.FromLoc = V.ToLoc;
+				V.FromRot = V.ToRot;
 			}
 			break;
 		case ESimEvent::Shrunk:
@@ -695,7 +708,6 @@ void ALevelBoard::HandleStepEvents()
 			break;
 		case ESimEvent::Died:
 			SpawnFx(At, BoardStyle::Bad, 0.4f, 2.0f, 0.5f);
-			PlaySound(TEXT("fail"));
 			break;
 		default:
 			break;
