@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0] - 2026-11-28
+### Added
+- `-BeziShots` visual smoke test and `-BeziInputTest` end-to-end input test (`Tools/Shots.ps1`, `Tools/InputTest.ps1`).
+- `M` key opens the level menu (Esc is taken by fullscreen on the web).
+- "Portals work in pairs" hint after placing a single portal.
+- itch.io screenshots in `docs/media/`.
+
+### Fixed
+- Instanced tiles rendered with the default material (missing ISM usage flag).
+- The camera mirrored the X axis (arrows pointed the wrong way).
+- The HUD collapsed to the centre (SScaleBox replaced by SDPIScaler).
+- Clicks on HUD panels placed parts on the board underneath.
+- Runs kept going behind menus.
+- The courier popped off its floor after portals and when it died.
+- Picked-up arrows lost their direction. The fail sound played twice.
+
 ## [0.1.0] - 2026-11-28
 ### Added
 - Project scaffold: UE 5.9 C++ project (TP_Blank), web-first settings (mobile forward tier, no Lumen/Nanite/VSM/RT), git + LFS.

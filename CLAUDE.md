@@ -31,6 +31,14 @@ A 2.5D side-view puzzle. An auto-walking courier bot heads for the exit. In **BU
 | Windows package → `Build\Win64` | `powershell -File Tools\PackageWin.ps1` |
 | Serve web build locally | `powershell -File Tools\ServeWeb.ps1` (http://127.0.0.1:8900) |
 | itch.io zip | `powershell -File Tools\ZipForItch.ps1` |
+| Visual smoke test (screenshots → `Saved\Shots`) | `powershell -File Tools\Shots.ps1 [-Levels "2+12"] [-ResX 1280 -ResY 720] [-Out dir]` |
+| End-to-end input test (PASS/FAIL) | `powershell -File Tools\InputTest.ps1` |
+
+Gotchas found while building this:
+- `Start-Sleep` returns instantly in Claude's sandbox. Wait for background tasks to report instead of polling in loops.
+- Kill `Tools\ServeWeb.ps1` (serve.py) before repackaging the web build. It holds files in `Build\Web\Wasm`.
+- The built-in browser pane doesn't tick the game while it's hidden (rAF paused). Use `InputTest.ps1` or `Shots.ps1` for unattended checks.
+- Brotli quality 11 on the ~138 MB `.wasm` takes 30+ minutes. `BrotliQualityRelease=9` is set for iteration. Switch it to 11 for the final upload.
 
 Close the editor before `BuildEditor.ps1` (no Live Coding in the headless flow).
 
