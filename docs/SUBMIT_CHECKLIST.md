@@ -4,7 +4,7 @@
 
 ## 1. Check the builds (about 10 min)
 - [ ] Play the web build locally: `powershell -File Tools\ServeWeb.ps1`, then open http://127.0.0.1:8900/ in Chrome. Click to start and play two or three levels.
-- [ ] Optional: run the Windows build `Build\Win64\Windows\Bezi.exe`.
+- [ ] Optional: run the Windows build `Build\Win64\Bezi.exe`.
 - [ ] Zips exist: `Build\Itch\ParadoxWorkshop-Web.zip` and `Build\Itch\ParadoxWorkshop-Win64.zip`. If not, run `powershell -File Tools\ZipForItch.ps1`.
 
 ## 2. Create the itch.io project (as a draft first)

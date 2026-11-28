@@ -21,8 +21,12 @@ if (Test-Path (Join-Path $web 'index.html')) {
     Write-Warning "No web build at $web. Run Tools\PackageWeb.ps1 first."
 }
 
-$win = Join-Path $ProjectRoot 'Build\Win64\Windows'
-if (Test-Path $win) {
+$win = Join-Path $ProjectRoot 'Build\Win64'
+if (Test-Path (Join-Path $win 'Bezi.exe')) {
+    # Debug symbols (~240 MB) don't belong in a player download; keep them beside the build for crash symbolication.
+    $dbg = Join-Path $ProjectRoot 'Build\Win64-Debug'
+    New-Item -ItemType Directory -Force $dbg | Out-Null
+    Get-ChildItem $win -Recurse -Include *.pdb, Manifest_*.txt -File | ForEach-Object { Move-Item $_.FullName $dbg -Force }
     $zip = Join-Path $itch 'ParadoxWorkshop-Win64.zip'
     if (Test-Path $zip) { Remove-Item $zip -Force }
     Compress-Archive -Path (Join-Path $win '*') -DestinationPath $zip -CompressionLevel Optimal
