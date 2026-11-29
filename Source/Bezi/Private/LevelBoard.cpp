@@ -114,6 +114,8 @@ void ALevelBoard::ClearVisuals()
 	HoverVisual = FPartVisual();
 	HoverCell = nullptr;
 	HoverCellMID = nullptr;
+	TutorialMarker = nullptr;
+	TutorialMID = nullptr;
 }
 
 FVector ALevelBoard::CellToWorld(const FIntPoint& Cell, float Depth) const
@@ -277,6 +279,19 @@ void ALevelBoard::BuildStaticVisuals()
 	HoverCell->SetRelativeScale3D(FVector(0.96f, 0.02f, 0.96f));
 	HoverCell->SetCastShadow(false);
 	HoverCell->SetVisibility(false);
+
+	// First level with parts: show new players exactly where to click first.
+	if (Level.Id == TEXT("02"))
+	{
+		const TArray<FPlacedPart> Solution = FBoardSim::ParseSolution(Level);
+		if (Solution.Num())
+		{
+			TutorialMarker = NewMesh(A->Cube, A->Ghost, BoardStyle::Plate, 1.f, &TutorialMID);
+			TutorialMarker->SetRelativeLocation(FVector(Solution[0].Cell.X * C, 50.f, Solution[0].Cell.Y * C));
+			TutorialMarker->SetRelativeScale3D(FVector(0.9f, 0.02f, 0.9f));
+			TutorialMarker->SetCastShadow(false);
+		}
+	}
 }
 
 void ALevelBoard::FitCamera(float ViewportAspect)
@@ -750,6 +765,18 @@ void ALevelBoard::Tick(float DeltaSeconds)
 	for (UStaticMeshComponent* Core : ExitCores)
 	{
 		if (Core) Core->SetRelativeScale3D(FVector(0.32f + 0.06f * FMath::Sin(TimeSeconds * 4.f)));
+	}
+
+	if (TutorialMarker)
+	{
+		const bool bShow = Mode == EBoardMode::Build && PlayerParts.Num() == 0;
+		TutorialMarker->SetVisibility(bShow);
+		if (bShow)
+		{
+			const float Pulse = 0.5f + 0.5f * FMath::Sin(TimeSeconds * 5.f);
+			TutorialMarker->SetRelativeScale3D(FVector(0.8f + 0.15f * Pulse, 0.02f, 0.8f + 0.15f * Pulse));
+			if (TutorialMID) TutorialMID->SetScalarParameterValue(TEXT("Opacity"), 0.25f + 0.45f * Pulse);
+		}
 	}
 
 	// Effects.

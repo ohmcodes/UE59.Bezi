@@ -75,7 +75,7 @@ namespace
 			}));
 
 		Out.Add(Make(TEXT("02"), TEXT("Up Is Optional"),
-			TEXT("Spikes ahead. Place a Gravity Arrow pointing UP and the ceiling becomes the floor. Another one brings it back down."),
+			TEXT("Spikes ahead. Place a Gravity Arrow pointing UP and the ceiling becomes the floor. Another one brings it back down. Start on the glowing cell."),
 			TEXT("a2"),
 			{
 				TEXT("############"),

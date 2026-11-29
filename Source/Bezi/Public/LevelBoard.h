@@ -162,4 +162,7 @@ private:
 	FPartVisual HoverVisual;
 	TObjectPtr<UStaticMeshComponent> HoverCell;
 	TObjectPtr<UMaterialInstanceDynamic> HoverCellMID;
+	/** Level 02 only: pulses on the first cell of the reference solution until the player places a part. */
+	TObjectPtr<UStaticMeshComponent> TutorialMarker;
+	TObjectPtr<UMaterialInstanceDynamic> TutorialMID;
 };

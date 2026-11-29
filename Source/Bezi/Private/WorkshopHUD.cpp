@@ -251,7 +251,7 @@ TSharedRef<SWidget> SWorkshopHUD::BuildTitle()
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
 				[ MakeButton(LOCTEXT("Levels", "LEVELS"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::LevelSelect); }, 22, 280.f) ]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
-				[ MakeButton(LOCTEXT("Lab", "PROTOTYPE LAB"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Prototypes); }, 22, 280.f) ]
+				[ MakeButton(LOCTEXT("Lab", "BONUS: PROTOTYPE LAB"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Prototypes); }, 22, 280.f) ]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
 				[ MakeButton(LOCTEXT("HowTo", "HOW TO PLAY"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::HowTo); }, 22, 280.f) ]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
