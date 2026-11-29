@@ -30,6 +30,8 @@ private:
 	TSharedRef<SWidget> BuildCredits();
 	TSharedRef<SWidget> BuildPlaying();
 	TSharedRef<SWidget> BuildResultBanner();
+	TSharedRef<SWidget> BuildPrototypes();
+	TSharedRef<SWidget> BuildProtoPlaying();
 
 	TWeakObjectPtr<AWorkshopPlayerController> Owner;
 };

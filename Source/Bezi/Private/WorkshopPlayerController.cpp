@@ -10,6 +10,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Kismet/GameplayStatics.h"
 #include "LevelLibrary.h"
+#include "Proto/ProtoBoard.h"
 #include "WorkshopHUD.h"
 #include "Widgets/SWeakWidget.h"
 
@@ -38,6 +39,10 @@ void AWorkshopPlayerController::BeginPlay()
 	Board->OnModeChanged.AddUObject(this, &AWorkshopPlayerController::HandleModeChanged);
 	SetViewTarget(Board);
 
+	// The prototype lab lives far below the workshop so the two boards never share a frame.
+	Proto = GetWorld()->SpawnActor<AProtoBoard>(AProtoBoard::StaticClass(), FTransform(FVector(0.f, 0.f, -100000.f)), Params);
+	Proto->OnStateChanged.AddUObject(this, &AWorkshopPlayerController::RefreshHUD);
+
 	FInputModeGameAndUI Mode;
 	Mode.SetHideCursorDuringCapture(false);
 	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
@@ -55,6 +60,7 @@ void AWorkshopPlayerController::BeginPlay()
 	ShowScreen(EWorkshopScreen::Title);
 
 	bInputTest = FParse::Param(FCommandLine::Get(), TEXT("BeziInputTest"));
+	bProtoShots = FParse::Param(FCommandLine::Get(), TEXT("BeziProtoShots"));
 
 	FString ShotArg;
 	if (FParse::Value(FCommandLine::Get(), TEXT("BeziShots="), ShotArg, false) || FParse::Param(FCommandLine::Get(), TEXT("BeziShots")))
@@ -100,7 +106,16 @@ int32 AWorkshopPlayerController::GetLevelCount() const
 
 void AWorkshopPlayerController::ShowScreen(EWorkshopScreen NewScreen)
 {
+	const bool bLeavingProto = Screen == EWorkshopScreen::ProtoPlaying && NewScreen != EWorkshopScreen::ProtoPlaying;
 	Screen = NewScreen;
+	if (bLeavingProto && Proto)
+	{
+		if (Proto->GetGame() && Proto->GetGame()->GetState() != EProtoState::Build) Proto->ToggleRun();
+		Proto->SetHover(FIntPoint::ZeroValue, false);
+		Proto->SetActorTickEnabled(false);
+		Proto->SetActorHiddenInGame(true);
+		SetViewTarget(Board);
+	}
 	if (Board && Screen != EWorkshopScreen::Playing)
 	{
 		Board->StopRun();
@@ -205,6 +220,156 @@ void AWorkshopPlayerController::HandleModeChanged(EBoardMode Mode)
 		SetStatus(PartInfo::Description(SelectedPart));
 	}
 	RefreshHUD();
+}
+
+void AWorkshopPlayerController::OpenPrototype(int32 Index)
+{
+	if (!Proto || Index < 0 || Index >= ProtoLibrary::Num()) return;
+	Proto->Load(Index);
+	Proto->SetActorTickEnabled(true);
+	Proto->SetActorHiddenInGame(false);
+	LastProtoViewportSize = FVector2D::ZeroVector;
+	SetViewTarget(Proto);
+	ShowScreen(EWorkshopScreen::ProtoPlaying);
+}
+
+void AWorkshopPlayerController::ToggleProtoRun()
+{
+	if (Proto && Screen == EWorkshopScreen::ProtoPlaying) Proto->ToggleRun();
+}
+
+void AWorkshopPlayerController::SelectProtoTool(int32 Tool)
+{
+	FProtoGame* G = Proto ? Proto->GetGame() : nullptr;
+	if (G && G->Tools.IsValidIndex(Tool) && G->Tools[Tool].Limit > 0)
+	{
+		G->SelectedTool = Tool;
+		RefreshHUD();
+	}
+}
+
+void AWorkshopPlayerController::ClearProto()
+{
+	if (Proto)
+	{
+		Proto->ClearBuild();
+		RefreshHUD();
+	}
+}
+
+void AWorkshopPlayerController::CycleProtoSpeed()
+{
+	if (!Proto) return;
+	const float S = Proto->GetSpeed();
+	Proto->SetSpeed(S < 1.5f ? 2.f : (S < 3.f ? 4.f : 1.f));
+}
+
+bool AWorkshopPlayerController::GetProtoMouseCell(FIntPoint& OutCell) const
+{
+	FVector Origin, Dir;
+	if (!Proto || !DeprojectMousePositionToWorld(Origin, Dir) || FMath::IsNearlyZero(Dir.Y)) return false;
+	const float T = (Proto->GetActorLocation().Y - Origin.Y) / Dir.Y;
+	if (T <= 0.f) return false;
+	OutCell = Proto->WorldToCell(Origin + Dir * T);
+	return Proto->IsInside(OutCell);
+}
+
+void AWorkshopPlayerController::HandleProtoInput()
+{
+	FProtoGame* G = Proto ? Proto->GetGame() : nullptr;
+	if (!G) return;
+
+	int32 SX = 0, SY = 0;
+	GetViewportSize(SX, SY);
+	const FVector2D Size(SX, SY);
+	if (SY > 0 && Size != LastProtoViewportSize)
+	{
+		LastProtoViewportSize = Size;
+		Proto->FitCamera((float)SX / (float)SY);
+	}
+
+	FIntPoint Cell = FIntPoint::ZeroValue;
+	const bool bOverBoard = !SWorkshopHUD::IsPointerOverUI() && GetProtoMouseCell(Cell);
+	Proto->SetHover(Cell, bOverBoard && G->GetState() == EProtoState::Build);
+	if (bOverBoard && G->GetState() == EProtoState::Build)
+	{
+		const bool bLeft = WasInputKeyJustPressed(EKeys::LeftMouseButton);
+		const bool bRight = WasInputKeyJustPressed(EKeys::RightMouseButton);
+		if (bLeft || bRight)
+		{
+			Proto->Click(Cell, bRight);
+			RefreshHUD();
+		}
+	}
+	if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::Enter)) ToggleProtoRun();
+	if (WasInputKeyJustPressed(EKeys::F)) CycleProtoSpeed();
+	if ((WasInputKeyJustPressed(EKeys::BackSpace) || WasInputKeyJustPressed(EKeys::Delete)) && G->GetState() == EProtoState::Build) ClearProto();
+	const FKey NumKeys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four };
+	for (int32 i = 0; i < 4; ++i)
+	{
+		if (WasInputKeyJustPressed(NumKeys[i])) SelectProtoTool(i);
+	}
+	if (WasInputKeyJustPressed(EKeys::Escape) || WasInputKeyJustPressed(EKeys::M)) ShowScreen(EWorkshopScreen::Prototypes);
+}
+
+void AWorkshopPlayerController::TickProtoShots(float DeltaTime)
+{
+	ProtoShotTimer += DeltaTime;
+	FProtoGame* G = Proto ? Proto->GetGame() : nullptr;
+	switch (ProtoShotPhase)
+	{
+	case 0:
+		if (ProtoShotTimer > 2.f) { ShowScreen(EWorkshopScreen::Prototypes); ProtoShotPhase = 1; ProtoShotTimer = 0.f; }
+		break;
+	case 1:
+		if (ProtoShotTimer > 1.f) { TakeShot(TEXT("p00_menu")); ProtoShotPhase = 2; ProtoShotTimer = 0.f; }
+		break;
+	case 2: // open the next prototype
+		if (ProtoShotTimer > 0.5f)
+		{
+			if (ProtoShotCursor >= ProtoLibrary::Num()) { ProtoShotPhase = 6; ProtoShotTimer = 0.f; break; }
+			OpenPrototype(ProtoShotCursor);
+			ProtoShotPhase = 3;
+			ProtoShotTimer = 0.f;
+		}
+		break;
+	case 3: // place the reference solution
+		if (ProtoShotTimer > 0.8f && G)
+		{
+			G->ApplySolution();
+			RefreshHUD();
+			ProtoShotPhase = 4;
+			ProtoShotTimer = 0.f;
+		}
+		break;
+	case 4:
+		if (ProtoShotTimer > 0.6f)
+		{
+			TakeShot(FString::Printf(TEXT("p%02d_a_build"), ProtoShotCursor + 1));
+			Proto->SetSpeed(3.f);
+			ToggleProtoRun();
+			ProtoShotPhase = 5;
+			ProtoShotTimer = 0.f;
+		}
+		break;
+	case 5:
+		if (G && (G->GetState() != EProtoState::Running || ProtoShotTimer > 40.f) && ProtoShotTimer > 0.8f)
+		{
+			UE_LOG(LogTemp, Display, TEXT("BeziProtoShots: prototype %d '%s' result %s (%s)"), ProtoShotCursor + 1, *G->GetName().ToString(),
+				G->GetState() == EProtoState::Won ? TEXT("WON") : TEXT("NOT WON"), *G->GetMessage().ToString());
+			TakeShot(FString::Printf(TEXT("p%02d_b_result"), ProtoShotCursor + 1));
+			Proto->SetSpeed(1.f);
+			++ProtoShotCursor;
+			ProtoShotPhase = 2;
+			ProtoShotTimer = 0.f;
+		}
+		break;
+	case 6:
+		if (ProtoShotTimer > 1.f) { ConsoleCommand(TEXT("quit")); ProtoShotPhase = 7; }
+		break;
+	default:
+		break;
+	}
 }
 
 void AWorkshopPlayerController::RefreshHUD()
@@ -465,6 +630,10 @@ void AWorkshopPlayerController::PlayerTick(float DeltaTime)
 	{
 		TickInputTest(DeltaTime);
 	}
+	if (bProtoShots)
+	{
+		TickProtoShots(DeltaTime);
+	}
 
 	// Fit the camera whenever the viewport (browser canvas) changes size.
 	int32 SX = 0, SY = 0;
@@ -478,7 +647,11 @@ void AWorkshopPlayerController::PlayerTick(float DeltaTime)
 
 	UpdateHover();
 
-	if (Screen == EWorkshopScreen::Playing)
+	if (Screen == EWorkshopScreen::ProtoPlaying)
+	{
+		HandleProtoInput();
+	}
+	else if (Screen == EWorkshopScreen::Playing)
 	{
 		if (WasInputKeyJustPressed(EKeys::LeftMouseButton)) HandleClick(false);
 		if (WasInputKeyJustPressed(EKeys::RightMouseButton)) HandleClick(true);

@@ -50,6 +50,20 @@ The game was built unattended in a 4-day jam. Code can be written, diffed and co
 - Don't enable the MCP `AllToolsets` plugin. It breaks the Wasm cook.
 - Browsers block audio until a click. `StartMode=Click` puts a click-to-start cover on the page.
 
+## The Prototype Lab
+The 10 prototypes reuse the main game's big idea, but push it further:
+- Each prototype is a pure C++ class (`FProtoGame`) with no actors at all. It owns its grid, its placements and its simulation.
+- It describes what to draw as a plain list of shapes (cube, sphere, cylinder or cone; solid, glow or ghost; position; colour).
+- `AProtoBoard` turns that list into mesh components from a pool every frame.
+
+That split keeps each prototype at 100-200 lines and makes every one of them testable without a world. `Bezi.Proto.Solvable` proves two things for each level:
+- building nothing fails;
+- the stored solution wins.
+
+Anti-Mass is continuous physics, so its "stored solution" is a brute-force search over node placements. The search runs in milliseconds.
+
+Details and how to add a prototype: `docs/PROTOTYPES.md`.
+
 ## Where to change what
 | Want to... | Edit |
 |---|---|

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0] - 2026-11-29
+### Added
+- Prototype Lab (title screen > PROTOTYPE LAB): 10 standalone sample games for the jam themes. Each breaks one rule of reality, and the player builds the impossible thing. See `docs/PROTOTYPES.md`.
+- `AProtoBoard`: renders any prototype's shape list through a pool of mesh components.
+- `Bezi.Proto.Solvable` automation test.
+- `Tools\Shots.ps1 -Proto` plays every prototype solution and takes screenshots (`docs/media/proto/`).
+
 ## [0.2.0] - 2026-11-28
 ### Added
 - `-BeziShots` visual smoke test and `-BeziInputTest` end-to-end input test (`Tools/Shots.ps1`, `Tools/InputTest.ps1`).

@@ -1,4 +1,4 @@
-﻿# Paradox Workshop
+# Paradox Workshop
 
 > Reality has rules. You have parts.
 
@@ -18,6 +18,9 @@ A courier bot walks on its own: it falls, walks forward and turns at walls. You 
 - **UNREAL**: every part breaks a law of physics.
 - **BLUEPRINT**: the player builds the impossible. Placing parts on a blueprint-paper grid *is* the game.
 
+## Prototype Lab
+The title screen also has a **PROTOTYPE LAB**: 10 small standalone games, each breaking a different rule of reality, from rain that falls up to shadows you can walk on. Each one is a sample of what a jam entry for these themes could be. See [docs/PROTOTYPES.md](docs/PROTOTYPES.md).
+
 ## Play
 - Web (Chrome or Edge, desktop): the itch.io page.
 - Windows: download the Win64 zip and run `Bezi.exe`.
@@ -33,7 +36,8 @@ Requires UE 5.9 at `D:\UE5 Engines\UE_5.9` (edit `Tools\Env.ps1` for another pat
 ```powershell
 powershell -File Tools\BuildEditor.ps1                              # compile
 powershell -File Tools\RunPython.ps1 Tools\Python\make_assets.py    # (re)create materials, art set, map
-powershell -File Tools\RunTests.ps1                                 # sim + level solvability tests
+powershell -File Tools\RunTests.ps1                                 # sim + level + prototype solvability tests
+powershell -File Tools\Shots.ps1 -Proto                             # play all 10 prototype solutions, screenshots to Saved\Shots
 powershell -File Tools\PackageWeb.ps1                               # Build\Web\Wasm
 powershell -File Tools\PackageWin.ps1                               # Build\Win64
 powershell -File Tools\ZipForItch.ps1                               # Build\Itch\*.zip

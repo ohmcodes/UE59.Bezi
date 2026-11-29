@@ -6,6 +6,7 @@
 #include "WorkshopPlayerController.generated.h"
 
 class SWorkshopHUD;
+class AProtoBoard;
 class UBeziSaveGame;
 
 UENUM()
@@ -16,6 +17,8 @@ enum class EWorkshopScreen : uint8
 	HowTo,
 	Credits,
 	Playing,
+	Prototypes,
+	ProtoPlaying,
 };
 
 /**
@@ -42,6 +45,14 @@ public:
 	void ResetMachine();
 	void CycleSpeed();
 	void SelectPart(EPart Part);
+
+	// --- Prototype lab (10 standalone mini-games, see Proto/ProtoGame.h)
+	void OpenPrototype(int32 Index);
+	AProtoBoard* GetProto() const { return Proto; }
+	void ToggleProtoRun();
+	void SelectProtoTool(int32 Tool);
+	void ClearProto();
+	void CycleProtoSpeed();
 
 	// --- State (read by the HUD)
 	ALevelBoard* GetBoard() const { return Board; }
@@ -88,6 +99,17 @@ private:
 	int32 ShotPhase = 0;
 	float ShotTimer = 0.f;
 
+	void HandleProtoInput();
+	bool GetProtoMouseCell(FIntPoint& OutCell) const;
+	/** -BeziProtoShots: solves every prototype on screen, saving screenshots to Saved/Shots, then quits. */
+	void TickProtoShots(float DeltaTime);
+	bool bProtoShots = false;
+	int32 ProtoShotCursor = 0;
+	int32 ProtoShotPhase = 0;
+	float ProtoShotTimer = 0.f;
+	FVector2D LastProtoViewportSize = FVector2D::ZeroVector;
+
+	UPROPERTY(Transient) TObjectPtr<AProtoBoard> Proto;
 	UPROPERTY(Transient) TObjectPtr<ALevelBoard> Board;
 	UPROPERTY(Transient) TObjectPtr<UBeziSaveGame> Save;
 

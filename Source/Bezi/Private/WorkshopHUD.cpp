@@ -3,6 +3,7 @@
 #include "BeziArtSet.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "LevelLibrary.h"
+#include "Proto/ProtoBoard.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
@@ -193,6 +194,8 @@ void SWorkshopHUD::Rebuild()
 		case EWorkshopScreen::HowTo:       Content = BuildHowTo(); break;
 		case EWorkshopScreen::Credits:     Content = BuildCredits(); break;
 		case EWorkshopScreen::Playing:     Content = BuildPlaying(); break;
+		case EWorkshopScreen::Prototypes:  Content = BuildPrototypes(); break;
+		case EWorkshopScreen::ProtoPlaying: Content = BuildProtoPlaying(); break;
 		}
 	}
 	ChildSlot
@@ -247,6 +250,8 @@ TSharedRef<SWidget> SWorkshopHUD::BuildTitle()
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
 				[ MakeButton(LOCTEXT("Levels", "LEVELS"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::LevelSelect); }, 22, 280.f) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
+				[ MakeButton(LOCTEXT("Lab", "PROTOTYPE LAB"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Prototypes); }, 22, 280.f) ]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
 				[ MakeButton(LOCTEXT("HowTo", "HOW TO PLAY"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::HowTo); }, 22, 280.f) ]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)
@@ -538,6 +543,166 @@ TSharedRef<SWidget> SWorkshopHUD::BuildResultBanner()
 		[ MakeButton(LOCTEXT("Tweak", "TWEAK MACHINE  [Space]"), Neutral, [W]() { if (W.IsValid()) W->ToggleRun(); }, 22, 260.f) ];
 	}
 	return Panel(Box, FMargin(40.f, 26.f));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Prototype lab
+
+TSharedRef<SWidget> SWorkshopHUD::BuildPrototypes()
+{
+	TWeakObjectPtr<AWorkshopPlayerController> W = Owner;
+	using namespace HudStyle;
+	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(8.f));
+	for (int32 i = 0; i < ProtoLibrary::Num(); ++i)
+	{
+		TUniquePtr<FProtoGame> G = ProtoLibrary::Create(i);
+		if (!G) continue;
+		Grid->AddSlot(i % 5, i / 5)
+		[
+			Block<SButton>(SNew(SButton)
+			.ButtonStyle(Button())
+			.IsFocusable(false)
+			.ButtonColorAndOpacity(Neutral)
+			.OnClicked_Lambda([W, i]() { if (W.IsValid()) W->OpenPrototype(i); return FReply::Handled(); })
+			[
+				SNew(SBox).WidthOverride(220.f).HeightOverride(128.f).VAlign(VAlign_Center)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[ Text(FText::Format(LOCTEXT("ProtoNum", "P{0}"), i + 1), 14, Dim, true) ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[ Text(G->GetName(), 19, Ink, true) ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 0)
+					[ SNew(STextBlock).Text(G->GetRule()).Font(Font(14)).ColorAndOpacity(Accent).AutoWrapText(true).Justification(ETextJustify::Center) ]
+				]
+			])
+		];
+	}
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.01f, 0.05f, 0.6f))
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			Panel(
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+				[ Text(LOCTEXT("ProtoTitle", "PROTOTYPE LAB"), 40, Accent, true) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 12)
+				[ Text(LOCTEXT("ProtoSub", "Ten small experiments. Each breaks one rule of reality, and you build the impossible thing."), 17, Ink) ]
+				+ SVerticalBox::Slot().AutoHeight()
+				[ Grid ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 16, 0, 0)
+				[ MakeButton(LOCTEXT("ProtoBack", "BACK"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Title); }, 20, 180.f) ],
+				FMargin(32.f))
+		];
+}
+
+TSharedRef<SWidget> SWorkshopHUD::BuildProtoPlaying()
+{
+	TWeakObjectPtr<AWorkshopPlayerController> W = Owner;
+	using namespace HudStyle;
+	AWorkshopPlayerController* PC = Owner.Get();
+	AProtoBoard* ProtoBoard = PC ? PC->GetProto() : nullptr;
+	FProtoGame* G = ProtoBoard ? ProtoBoard->GetGame() : nullptr;
+	if (!G) return SNullWidget::NullWidget;
+	const bool bBuild = G->GetState() == EProtoState::Build;
+
+	TSharedRef<SHorizontalBox> ToolBar = SNew(SHorizontalBox);
+	for (int32 t = 0; t < G->Tools.Num(); ++t)
+	{
+		const FProtoTool& Tool = G->Tools[t];
+		if (Tool.Limit <= 0) continue;
+		const bool bSel = G->SelectedTool == t;
+		const FLinearColor C = Tool.Color;
+		ToolBar->AddSlot().AutoWidth().Padding(6.f, 0.f)
+		[
+			Block<SButton>(SNew(SButton)
+			.ButtonStyle(Button())
+			.IsFocusable(false)
+			.IsEnabled(bBuild)
+			.ButtonColorAndOpacity(FSlateColor(bSel ? C : C * 0.35f + FLinearColor(0.02f, 0.05f, 0.12f) * 0.65f))
+			.OnClicked_Lambda([W, t]() { if (W.IsValid()) W->SelectProtoTool(t); return FReply::Handled(); })
+			[
+				SNew(SBox).MinDesiredWidth(150.f).HAlign(HAlign_Center)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[ Text(Tool.Name, 17, Ink, true) ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[ Text(FText::Format(LOCTEXT("ProtoToolCount", "x{0}   [{1}]"), G->Remaining(t), t + 1), 15, Ink) ]
+				]
+			])
+		];
+	}
+
+	TSharedRef<SOverlay> Root = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20.f)
+		[
+			SNew(SBox).MaxDesiredWidth(760.f)
+			[
+				Panel(
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[ Text(FText::Format(LOCTEXT("ProtoOf", "PROTOTYPE {0} / {1}"), ProtoBoard->GetIndex() + 1, ProtoLibrary::Num()), 15, Dim, true) ]
+					+ SVerticalBox::Slot().AutoHeight()
+					[ Text(G->GetName(), 30, Ink, true) ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 0)
+					[ SNew(STextBlock).Text(FText::Format(LOCTEXT("ProtoRuleFmt", "BROKEN RULE: {0}"), G->GetRule())).Font(Font(18, true)).ColorAndOpacity(Accent).WrapTextAt(720.f) ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+					[ SNew(STextBlock).Text(G->GetHint()).Font(Font(17)).ColorAndOpacity(Ink).WrapTextAt(720.f) ],
+					FMargin(18.f, 12.f))
+			]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)
+			[ MakeButton(LOCTEXT("ProtoClear", "CLEAR"), Neutral, [W]() { if (W.IsValid()) W->ClearProto(); }, 17) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)
+			[ MakeButton(LOCTEXT("ProtoMenu", "LAB  [M]"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Prototypes); }, 17) ]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Left).VAlign(VAlign_Center)
+			[
+				MakeButton(TAttribute<FText>::CreateLambda([W]()
+				{
+					AProtoBoard* B = W.IsValid() ? W->GetProto() : nullptr;
+					return FText::Format(LOCTEXT("ProtoSpeed", "SPEED x{0}"), FText::AsNumber(B ? (int32)B->GetSpeed() : 1));
+				}), Neutral, [W]() { if (W.IsValid()) W->CycleProtoSpeed(); }, 17)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().HAlign(HAlign_Center).VAlign(VAlign_Center)
+			[ ToolBar ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Center)
+			[
+				MakeButton(bBuild ? LOCTEXT("ProtoRun", "RUN  [Space]") : LOCTEXT("ProtoStop", "STOP  [Space]"),
+					bBuild ? RunGreen : StopRed, [W]() { if (W.IsValid()) W->ToggleProtoRun(); }, 24, 200.f)
+			]
+		];
+
+	if (G->GetState() == EProtoState::Won || G->GetState() == EProtoState::Failed)
+	{
+		const bool bWon = G->GetState() == EProtoState::Won;
+		const int32 Next = (ProtoBoard->GetIndex() + 1) % ProtoLibrary::Num();
+		TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center)
+		[ Text(bWon ? LOCTEXT("ProtoWon", "IMPOSSIBLE. DONE.") : LOCTEXT("ProtoLost", "REALITY WON THIS ROUND"), bWon ? 48 : 38, bWon ? RunGreen : StopRed, true) ];
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 16)[ Text(G->GetMessage(), 20, Ink) ];
+		TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
+			[ MakeButton(LOCTEXT("ProtoRebuild", "REBUILD  [Space]"), Neutral, [W]() { if (W.IsValid()) W->ToggleProtoRun(); }, 20, 200.f) ];
+		if (bWon)
+		{
+			Buttons->AddSlot().AutoWidth().Padding(8, 0)
+			[ MakeButton(LOCTEXT("ProtoNext", "NEXT PROTOTYPE"), RunGreen, [W, Next]() { if (W.IsValid()) W->OpenPrototype(Next); }, 20, 220.f) ];
+		}
+		Box->AddSlot().AutoHeight().HAlign(HAlign_Center)[ Buttons ];
+		Root->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)[ Panel(Box, FMargin(40.f, 26.f)) ];
+	}
+	return Root;
 }
 
 #undef LOCTEXT_NAMESPACE

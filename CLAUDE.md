@@ -32,6 +32,7 @@ A 2.5D side-view puzzle. An auto-walking courier bot heads for the exit. In **BU
 | Serve web build locally | `powershell -File Tools\ServeWeb.ps1` (http://127.0.0.1:8900) |
 | itch.io zip | `powershell -File Tools\ZipForItch.ps1` |
 | Visual smoke test (screenshots → `Saved\Shots`) | `powershell -File Tools\Shots.ps1 [-Levels "2+12"] [-ResX 1280 -ResY 720] [-Out dir]` |
+| Prototype Lab screenshot tour (all 10 solved) | `powershell -File Tools\Shots.ps1 -Proto` |
 | End-to-end input test (PASS/FAIL) | `powershell -File Tools\InputTest.ps1` |
 
 Gotchas found while building this:
@@ -60,6 +61,7 @@ Close the editor before `BuildEditor.ps1` (no Live Coding in the headless flow).
   - `WorkshopPawn`: camera and mouse.
   - `WorkshopHUDWidget`: UMG in code.
   - `BeziArtSet`: cook manifest.
+  - `Proto/`: Prototype Lab. `FProtoGame` holds 10 standalone sample games in `ProtoGamesA/B.cpp`, and `AProtoBoard` renders them. See `docs/PROTOTYPES.md`.
   - `Tests/`: automation tests.
 - `Tools/`: PowerShell build scripts and editor Python.
 - `docs/`: dev guide, itch page copy, devlog, submit checklist.
