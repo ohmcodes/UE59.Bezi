@@ -3,9 +3,7 @@ Binaries/
 Intermediate/
 Saved/
 DerivedDataCache/
-Build/Web/
-Build/Win64/
-Build/Package/
+Build/
 Platforms/*/Binaries/
 Platforms/*/Intermediate/
 Plugins/*/Binaries/
@@ -29,6 +27,5 @@ __pycache__/
 Build/*/FileOpenOrder/
 Build/*/PipelineCaches/
 RawAssets/**/*.tmp
-Build/Itch/
-Build/Win64-Debug/
-Build/Web/
+
+
