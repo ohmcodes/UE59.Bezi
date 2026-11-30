@@ -21,6 +21,7 @@ enum class ESimEvent : uint8
 	Exited,
 	Died,
 	Crumbled,
+	DoorsClosed,
 };
 
 struct FSimEventRecord
@@ -77,6 +78,14 @@ public:
 	int32 GetStepCount() const { return StepCount; }
 	bool AreDoorsOpen() const { return bDoorsOpen; }
 	bool IsBroken(const FIntPoint& C) const { return Broken.Contains(C); }
+
+	// --- Past Self: the previous run's courier replayed as a ghost.
+	/** Call after Init. Trail[k] is where the ghost stands after step k (Trail[0] = start). */
+	void SetGhost(const TArray<FIntPoint>& Trail);
+	bool IsGhostActive() const { return bGhostActive; }
+	FIntPoint GetGhostPos() const { return GhostPos; }
+	/** Where the first courier stood after each step of this run (index 0 = start): the next run's ghost. */
+	const TArray<FIntPoint>& GetRecordedTrail() const { return Recorded; }
 	bool IsEchoUsed(int32 PartIndex) const { return UsedEchoes.Contains(PartIndex); }
 
 	int32 GetWidth() const { return Width; }
@@ -112,6 +121,11 @@ private:
 	TSet<FIntPoint> OccupiedPlates;
 	/** Crumbling floors that already broke this run. */
 	TSet<FIntPoint> Broken;
+	TArray<FIntPoint> Ghost;
+	TArray<FIntPoint> Recorded;
+	FIntPoint GhostPos = FIntPoint(INDEX_NONE, INDEX_NONE);
+	bool bGhostActive = false;
+	void AdvanceGhost();
 	TSet<FString> SeenStates;
 	TArray<FSimEventRecord> StepEvents;
 	bool bDoorsOpen = false;

@@ -392,7 +392,11 @@ void AWorkshopPlayerController::RefreshHUD()
 
 void AWorkshopPlayerController::LoadProgress()
 {
-	if (UGameplayStatics::DoesSaveGameExist(UBeziSaveGame::Slot, 0))
+	// Self tests and captures always start from a fresh game, whatever the player's own save says.
+	const TCHAR* Cmd = FCommandLine::Get();
+	const bool bAutomated = FParse::Param(Cmd, TEXT("BeziInputTest")) || FParse::Param(Cmd, TEXT("BeziShots")) || FParse::Param(Cmd, TEXT("BeziProtoShots"))
+		|| FString(Cmd).Contains(TEXT("BeziShots=")) || FString(Cmd).Contains(TEXT("BeziCapture="));
+	if (!bAutomated && UGameplayStatics::DoesSaveGameExist(UBeziSaveGame::Slot, 0))
 	{
 		Save = Cast<UBeziSaveGame>(UGameplayStatics::LoadGameFromSlot(UBeziSaveGame::Slot, 0));
 	}
@@ -571,6 +575,7 @@ void AWorkshopPlayerController::HandleClick(bool bRight)
 void AWorkshopPlayerController::ApplyReferenceSolution()
 {
 	if (!Board) return;
+	Board->PrimePastSelf();
 	for (const FPlacedPart& P : FBoardSim::ParseSolution(Board->GetLevel()))
 	{
 		Board->PlacePart(P.Type, P.Cell, P.Dir);
@@ -606,6 +611,8 @@ void AWorkshopPlayerController::TickCapture(float DeltaTime)
 			else
 			{
 				PlayLevel(CaptureIndex);
+				Board->PrimePastSelf();
+				RefreshHUD();
 				CaptureParts = FBoardSim::ParseSolution(Board->GetLevel());
 			}
 			CapturePhase = 1;

@@ -72,6 +72,12 @@ public:
 	bool IsInside(const FIntPoint& Cell) const { return Cell.X >= 0 && Cell.Y >= 0 && Cell.X < Level.Width() && Cell.Y < Level.Height(); }
 
 	UCameraComponent* GetCamera() const { return Camera; }
+
+	/** Past Self levels: steps recorded from the last run (0 when there is no ghost yet). */
+	int32 GetPastTrailLength() const { return PastTrail.Num(); }
+	bool IsPastSelfLevel() const { return Level.bPastSelf; }
+	/** Records a past run instantly (no playback) from the level's PastSolution. For screenshots, captures and tests. */
+	void PrimePastSelf();
 	void FitCamera(float ViewportAspect);
 
 	FOnBoardModeChanged OnModeChanged;
@@ -169,5 +175,16 @@ private:
 	/** One mesh per crumbling floor so it can vanish when it breaks. */
 	TMap<FIntPoint, TObjectPtr<UStaticMeshComponent>> CrumbleMeshes;
 	void ResetCrumbleVisuals();
+
+	// Past Self
+	TArray<FIntPoint> PastTrail;
+	TObjectPtr<UStaticMeshComponent> GhostMesh;
+	TObjectPtr<UInstancedStaticMeshComponent> GhostPath;
+	FVector GhostFrom = FVector::ZeroVector;
+	FVector GhostTo = FVector::ZeroVector;
+	void RecordPastRun();
+	void RebuildGhostVisuals();
+	void SyncGhost(bool bSnap);
+	FVector GhostLocation(const FIntPoint& Cell) const;
 	TObjectPtr<UMaterialInstanceDynamic> TutorialMID;
 };

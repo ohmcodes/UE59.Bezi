@@ -211,6 +211,11 @@ bool FBoardSim::Init(const FLevelDef& Level, const TArray<FPlacedPart>& InParts,
 	UsedEchoes.Reset();
 	OccupiedPlates.Reset();
 	Broken.Reset();
+	Ghost.Reset();
+	bGhostActive = false;
+	GhostPos = FIntPoint(INDEX_NONE, INDEX_NONE);
+	Recorded.Reset();
+	Recorded.Add(Start);
 	SeenStates.Reset();
 	StepEvents.Reset();
 	bDoorsOpen = false;
@@ -338,8 +343,32 @@ void FBoardSim::Step()
 		PendingClones.Reset();
 	}
 
+	AdvanceGhost();
+	Recorded.Add(Bots.Num() ? Bots[0].Pos : FIntPoint::ZeroValue);
 	UpdateDoors();
 	Decide();
+}
+
+void FBoardSim::SetGhost(const TArray<FIntPoint>& Trail)
+{
+	Ghost = Trail;
+	bGhostActive = Ghost.Num() > 0;
+	GhostPos = bGhostActive ? Ghost[0] : FIntPoint(INDEX_NONE, INDEX_NONE);
+	UpdateDoors();
+}
+
+void FBoardSim::AdvanceGhost()
+{
+	if (!bGhostActive) return;
+	if (StepCount < Ghost.Num())
+	{
+		GhostPos = Ghost[StepCount];
+	}
+	else if (GetTile(Ghost.Last()) != ETile::Plate)
+	{
+		// The past run is over. A past self that parked on a plate keeps holding it; any other fades away.
+		bGhostActive = false;
+	}
 }
 
 void FBoardSim::EnterCell(int32 BotIndex, bool bFromTeleport)
@@ -442,10 +471,15 @@ void FBoardSim::EnterCell(int32 BotIndex, bool bFromTeleport)
 
 void FBoardSim::UpdateDoors()
 {
-	const bool bOpen = OccupiedPlates.Num() > 0;
+	const bool bGhostOnPlate = bGhostActive && GetTile(GhostPos) == ETile::Plate;
+	const bool bOpen = OccupiedPlates.Num() > 0 || bGhostOnPlate;
 	if (bOpen && !bDoorsOpen)
 	{
 		Emit(ESimEvent::DoorsOpened, INDEX_NONE, FIntPoint::ZeroValue);
+	}
+	else if (!bOpen && bDoorsOpen)
+	{
+		Emit(ESimEvent::DoorsClosed, INDEX_NONE, FIntPoint::ZeroValue);
 	}
 	bDoorsOpen = bOpen;
 }
@@ -472,7 +506,9 @@ void FBoardSim::Decide()
 		return;
 	}
 	// The sim is deterministic, so a repeated state means an endless loop: fail right away instead of at MaxSteps.
-	FString Key = FString::Printf(TEXT("%d|%d|%d|"), bDoorsOpen ? 1 : 0, UsedEchoes.Num(), Broken.Num());
+	// While the ghost is still replaying, the world changes with time, so the step index is part of the state.
+	const int32 GhostClock = (bGhostActive && StepCount < Ghost.Num()) ? StepCount : -1;
+	FString Key = FString::Printf(TEXT("%d|%d|%d|%d|"), bDoorsOpen ? 1 : 0, UsedEchoes.Num(), Broken.Num(), GhostClock);
 	for (const FBotState& Bot : Bots)
 	{
 		Key += FString::Printf(TEXT("%d,%d,%d,%d,%d,%d,%d%d%d%d;"), Bot.Pos.X, Bot.Pos.Y, Bot.Gravity.X, Bot.Gravity.Y,

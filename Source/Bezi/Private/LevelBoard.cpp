@@ -21,6 +21,7 @@ namespace BoardStyle
 	const FLinearColor Plate(1.0f, 0.85f, 0.15f);
 	const FLinearColor Door(1.0f, 0.25f, 0.2f);
 	const FLinearColor Crumble(0.95f, 0.6f, 0.3f);
+	const FLinearColor Ghost(0.45f, 0.9f, 1.0f);
 	const FLinearColor Bot(1.0f, 0.4f, 0.04f);
 	const FLinearColor Clone(0.3f, 0.75f, 1.0f);
 	const FLinearColor Eye(0.6f, 1.0f, 1.0f);
@@ -123,6 +124,8 @@ void ALevelBoard::ClearVisuals()
 	TutorialMarker = nullptr;
 	TutorialMID = nullptr;
 	CrumbleMeshes.Reset();
+	GhostMesh = nullptr;
+	GhostPath = nullptr;
 }
 
 FVector ALevelBoard::CellToWorld(const FIntPoint& Cell, float Depth) const
@@ -156,11 +159,13 @@ void ALevelBoard::LoadLevel(const FLevelDef& InLevel)
 	StartWalk = NewWalk;
 	LockedParts = MoveTemp(NewLocked);
 	PlayerParts.Reset();
+	PastTrail.Reset();
 	Mode = EBoardMode::Build;
 	FailReason.Reset();
 	Sim.Init(Level, {});
 	ClearVisuals();
 	BuildStaticVisuals();
+	RebuildGhostVisuals();
 	RebuildPartVisuals();
 	SyncBotVisuals(true);
 	OnModeChanged.Broadcast(Mode);
@@ -479,7 +484,9 @@ void ALevelBoard::ClearPlayerParts()
 {
 	if (Mode != EBoardMode::Build) return;
 	PlayerParts.Reset();
+	PastTrail.Reset();
 	RebuildPartVisuals();
+	RebuildGhostVisuals();
 }
 
 int32 ALevelBoard::GetRemaining(EPart Part) const
@@ -663,6 +670,10 @@ void ALevelBoard::StartRun()
 		UE_LOG(LogTemp, Error, TEXT("Sim init failed: %s"), *Error);
 		return;
 	}
+	if (Level.bPastSelf && PastTrail.Num())
+	{
+		Sim.SetGhost(PastTrail);
+	}
 	for (FBotVisual& V : BotVisuals)
 	{
 		if (V.Body) { SpawnedComponents.Remove(V.Body); V.Body->DestroyComponent(); }
@@ -673,8 +684,10 @@ void ALevelBoard::StartRun()
 	BotVisuals.Reset();
 	RebuildPartVisuals();
 	SyncBotVisuals(true);
-	UpdateDoorVisuals(false);
+	UpdateDoorVisuals(Sim.AreDoorsOpen());
 	ResetCrumbleVisuals();
+	RebuildGhostVisuals();
+	SyncGhost(true);
 	StepTimer = 0.f;
 	EndDelay = 0.f;
 	FailReason.Reset();
@@ -685,6 +698,7 @@ void ALevelBoard::StartRun()
 void ALevelBoard::StopRun()
 {
 	if (Mode == EBoardMode::Build) return;
+	if (Mode == EBoardMode::Running) RecordPastRun();
 	Sim.Init(Level, {});
 	for (FBotVisual& V : BotVisuals)
 	{
@@ -698,6 +712,7 @@ void ALevelBoard::StopRun()
 	SyncBotVisuals(true);
 	UpdateDoorVisuals(false);
 	ResetCrumbleVisuals();
+	RebuildGhostVisuals();
 	SetMode(EBoardMode::Build);
 }
 
@@ -705,6 +720,75 @@ void ALevelBoard::SetMode(EBoardMode NewMode)
 {
 	Mode = NewMode;
 	OnModeChanged.Broadcast(Mode);
+}
+
+void ALevelBoard::PrimePastSelf()
+{
+	if (!Level.bPastSelf || Mode != EBoardMode::Build) return;
+	FLevelDef Past = Level;
+	Past.Solution = Level.PastSolution;
+	FBoardSim PastSim;
+	PastSim.Init(Level, FBoardSim::ParseSolution(Past));
+	PastSim.RunToEnd();
+	PastTrail = PastSim.GetRecordedTrail();
+	RebuildGhostVisuals();
+}
+
+void ALevelBoard::RecordPastRun()
+{
+	if (Level.bPastSelf && Sim.GetStepCount() > 0)
+	{
+		PastTrail = Sim.GetRecordedTrail();
+	}
+}
+
+FVector ALevelBoard::GhostLocation(const FIntPoint& Cell) const
+{
+	// Slightly behind the live courier so the two never z-fight when they share a cell.
+	return FVector(Cell.X * BoardStyle::Cell, -22.f, Cell.Y * BoardStyle::Cell - 31.f);
+}
+
+void ALevelBoard::RebuildGhostVisuals()
+{
+	UBeziArtSet* A = Art();
+	if (!A) return;
+	if (GhostMesh) { SpawnedComponents.Remove(GhostMesh); GhostMesh->DestroyComponent(); GhostMesh = nullptr; }
+	if (GhostPath) { SpawnedComponents.Remove(GhostPath); GhostPath->DestroyComponent(); GhostPath = nullptr; }
+	if (!Level.bPastSelf || PastTrail.Num() == 0) return;
+
+	// The path the past self will walk, as faint dots (shown while building).
+	GhostPath = NewISM(A->Sphere, A->Ghost, BoardStyle::Ghost, 1.f);
+	GhostPath->SetCastShadow(false);
+	TSet<FIntPoint> Seen;
+	for (const FIntPoint& C : PastTrail)
+	{
+		bool bAgain = false;
+		Seen.Add(C, &bAgain);
+		if (!bAgain) GhostPath->AddInstance(FTransform(FQuat::Identity, FVector(C.X * BoardStyle::Cell, -30.f, C.Y * BoardStyle::Cell), FVector(0.16f)));
+	}
+	if (UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(GhostPath->GetMaterial(0))) MID->SetScalarParameterValue(TEXT("Opacity"), 0.5f);
+
+	// The past self itself: the mascot in see-through cyan.
+	TObjectPtr<UMaterialInstanceDynamic> MID = nullptr;
+	GhostMesh = NewMesh(A->MascotMesh ? A->MascotMesh.Get() : A->Sphere.Get(), A->Ghost, BoardStyle::Ghost, 1.f, &MID);
+	if (MID) MID->SetScalarParameterValue(TEXT("Opacity"), 0.45f);
+	GhostMesh->SetCastShadow(false);
+	GhostMesh->SetRelativeScale3D(A->MascotMesh ? FVector(BoardStyle::MascotScale * 0.62f) : FVector(0.5f));
+	GhostFrom = GhostTo = GhostLocation(PastTrail[0]);
+	GhostMesh->SetRelativeLocation(GhostTo);
+	GhostMesh->SetVisibility(Mode != EBoardMode::Build);
+}
+
+void ALevelBoard::SyncGhost(bool bSnap)
+{
+	if (!GhostMesh) return;
+	GhostMesh->SetVisibility(Sim.IsGhostActive());
+	if (GhostPath) GhostPath->SetVisibility(Mode == EBoardMode::Build);
+	if (!Sim.IsGhostActive()) return;
+	const FVector To = GhostLocation(Sim.GetGhostPos());
+	GhostFrom = bSnap ? To : GhostTo;
+	GhostTo = To;
+	if (bSnap) GhostMesh->SetRelativeLocation(To);
 }
 
 void ALevelBoard::ResetCrumbleVisuals()
@@ -786,6 +870,10 @@ void ALevelBoard::HandleStepEvents()
 			break;
 		case ESimEvent::Died:
 			SpawnFx(At, BoardStyle::Bad, 0.4f, 2.0f, 0.5f);
+			break;
+		case ESimEvent::DoorsClosed:
+			UpdateDoorVisuals(false);
+			PlaySound(TEXT("click"));
 			break;
 		case ESimEvent::Crumbled:
 			if (TObjectPtr<UStaticMeshComponent>* Slab = CrumbleMeshes.Find(E.Cell))
@@ -896,9 +984,11 @@ void ALevelBoard::Tick(float DeltaSeconds)
 	{
 		// Let the last move finish, then report.
 		for (FBotVisual& V : BotVisuals) ApplyBotPose(V, StepTimer / Step);
+		if (GhostMesh) GhostMesh->SetRelativeLocation(FMath::Lerp(GhostFrom, GhostTo, FMath::Clamp(StepTimer / Step, 0.f, 1.f)));
 		EndDelay += DeltaSeconds;
 		if (EndDelay > Step + 0.35f)
 		{
+			RecordPastRun();
 			if (Sim.GetResult() == ESimResult::Won)
 			{
 				PlaySound(TEXT("win"));
@@ -919,6 +1009,7 @@ void ALevelBoard::Tick(float DeltaSeconds)
 		StepTimer -= Step;
 		Sim.Step();
 		SyncBotVisuals(false);
+		SyncGhost(false);
 		HandleStepEvents();
 		// Used echo splitters dim out.
 		for (FPartVisual& V : PartVisuals)
@@ -933,4 +1024,5 @@ void ALevelBoard::Tick(float DeltaSeconds)
 		}
 	}
 	for (FBotVisual& V : BotVisuals) ApplyBotPose(V, StepTimer / Step);
+	if (GhostMesh) GhostMesh->SetRelativeLocation(FMath::Lerp(GhostFrom, GhostTo, FMath::Clamp(StepTimer / Step, 0.f, 1.f)));
 }

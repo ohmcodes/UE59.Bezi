@@ -42,6 +42,19 @@ bool FBeziLevelsSolvableTest::RunTest(const FString& Parameters)
 
 		FBoardSim Sim;
 		TestTrue(TEXT("init"), Sim.Init(Level, Solution, &Error));
+		if (Level.bPastSelf)
+		{
+			// Record the past run, then prove the final machine only wins with that ghost beside it.
+			FLevelDef Past = Level;
+			Past.Solution = Level.PastSolution;
+			FBoardSim PastSim;
+			PastSim.Init(Level, FBoardSim::ParseSolution(Past));
+			PastSim.RunToEnd();
+			FBoardSim Alone;
+			Alone.Init(Level, Solution);
+			TestNotEqual(FString::Printf(TEXT("%s needs its past self"), *Level.Id), (int32)Alone.RunToEnd(), (int32)ESimResult::Won);
+			Sim.SetGhost(PastSim.GetRecordedTrail());
+		}
 		const ESimResult Result = Sim.RunToEnd();
 		TestEqual(FString::Printf(TEXT("%s '%s' reference solution wins (%s, %d steps)"), *Level.Id, *Level.Name, *Sim.GetFailReason(), Sim.GetStepCount()),
 			(int32)Result, (int32)ESimResult::Won);

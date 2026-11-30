@@ -472,7 +472,15 @@ TSharedRef<SWidget> SWorkshopHUD::BuildPlaying()
 					+ SVerticalBox::Slot().AutoHeight()
 					[ Text(FText::FromString(Level.Name), 30, Ink, true) ]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
-					[ SNew(STextBlock).Text(FText::FromString(Level.Hint)).Font(Font(17)).ColorAndOpacity(Ink).AutoWrapText(true) ],
+					[ SNew(STextBlock).Text(FText::FromString(Level.Hint)).Font(Font(17)).ColorAndOpacity(Ink).WrapTextAt(680.f) ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
+					[
+						SNew(STextBlock).Font(Font(17, true)).ColorAndOpacity(FLinearColor(0.45f, 0.9f, 1.0f)).WrapTextAt(680.f)
+						.Visibility(Board->IsPastSelfLevel() ? EVisibility::Visible : EVisibility::Collapsed)
+						.Text(Board->GetPastTrailLength() > 0
+							? FText::Format(LOCTEXT("PastOn", "PAST SELF: {0} steps recorded. It walks beside your next run. CLEAR forgets it."), Board->GetPastTrailLength() - 1)
+							: LOCTEXT("PastOff", "NO PAST SELF YET. Your next run is recorded as one."))
+					],
 					FMargin(18.f, 12.f))
 			]
 		]

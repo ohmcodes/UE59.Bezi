@@ -42,7 +42,8 @@ namespace
 	}
 
 	FLevelDef Make(const TCHAR* Id, const TCHAR* Name, const TCHAR* Hint, const TCHAR* Tray,
-		std::initializer_list<const TCHAR*> Rows, std::initializer_list<const TCHAR*> Solution)
+		std::initializer_list<const TCHAR*> Rows, std::initializer_list<const TCHAR*> Solution,
+		std::initializer_list<const TCHAR*> PastSolution = {})
 	{
 		FLevelDef L;
 		L.Id = Id;
@@ -51,6 +52,9 @@ namespace
 		L.Tray = ParseTray(Tray);
 		for (const TCHAR* R : Rows) L.Rows.Add(R);
 		for (const TCHAR* R : Solution) L.Solution.Add(R);
+		// "T" in the tray spec marks a Past Self level (time: the last run comes back as a ghost).
+		L.bPastSelf = FString(Tray).Contains(TEXT("T"), ESearchCase::CaseSensitive);
+		for (const TCHAR* R : PastSolution) L.PastSolution.Add(R);
 		return L;
 	}
 
@@ -330,6 +334,52 @@ namespace
 				TEXT("#E.D..esH...#"),
 				TEXT("#####~~######"),
 				TEXT("#####^^######"),
+			}));
+
+		// --- Past Self: your previous run comes back as a ghost and helps.
+
+		Out.Add(Make(TEXT("16"), TEXT("Yesterday's Help"),
+			TEXT("PAST SELF: each run replays your previous run as a ghost, and a ghost on a plate holds the doors open. Let this run fail on the plate, then build a new route for the next one."),
+			TEXT("a2 T"),
+			{
+				TEXT("############"),
+				TEXT("#.......####"),
+				TEXT("#H....S.D.E#"),
+				TEXT("############"),
+			},
+			{
+				TEXT("############"),
+				TEXT("#......d####"),
+				TEXT("#H...uS.D.E#"),
+				TEXT("############"),
+			},
+			{
+				TEXT("############"),
+				TEXT("#.......####"),
+				TEXT("#H....S.D.E#"),
+				TEXT("############"),
+			}));
+
+		Out.Add(Make(TEXT("17"), TEXT("Scaffolding"),
+			TEXT("PAST SELF: the plate is on the ceiling. Your past self needs a way up; you don't. Build it for one run, then take it away."),
+			TEXT("a1 T"),
+			{
+				TEXT("############"),
+				TEXT("#H.........#"),
+				TEXT("#.....S.D.E#"),
+				TEXT("############"),
+			},
+			{
+				TEXT("############"),
+				TEXT("#H.........#"),
+				TEXT("#.....S.D.E#"),
+				TEXT("############"),
+			},
+			{
+				TEXT("############"),
+				TEXT("#H.........#"),
+				TEXT("#...u.S.D.E#"),
+				TEXT("############"),
 			}));
 
 		return Out;

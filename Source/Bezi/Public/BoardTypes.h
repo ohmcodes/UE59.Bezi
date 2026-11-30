@@ -54,6 +54,10 @@ struct FLevelDef
 	TArray<int32> Tray;
 	/** Reference solution overlay (same size as Rows, part letters on empty cells). Used by tests and "par". */
 	TArray<FString> Solution;
+	/** Past Self level: each run is replayed as a ghost during the next one (the ghost holds plates while it stands on them). */
+	bool bPastSelf = false;
+	/** Past Self levels: the machine of the run to record first (empty: no parts). The test replays it as the ghost. */
+	TArray<FString> PastSolution;
 
 	int32 Width() const { return Rows.Num() ? Rows[0].Len() : 0; }
 	int32 Height() const { return Rows.Num(); }
