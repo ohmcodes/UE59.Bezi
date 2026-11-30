@@ -16,6 +16,8 @@ A courier bot walks on its own: it falls, walks forward and turns at walls. You 
 
 Hazards: spikes, doors with hold plates, vents, and crumbling floors that carry the courier only once.
 
+**Past Self** (levels 16-17): every run is replayed beside your next one as a ghost. Fail on purpose so your past self can hold a door open for you.
+
 ### Jam themes
 - **UNREAL**: every part breaks a law of physics.
 - **BLUEPRINT**: the player builds the impossible. Placing parts on a blueprint-paper grid *is* the game.

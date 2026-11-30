@@ -1,12 +1,12 @@
 # Builds the animated itch.io media from Tools\Capture.ps1 frame folders into docs\media\itch:
 #   gif_1..5.gif       640x360 screenshots (itch shows GIF screenshots animated)
 #   cover_630x500.gif  animated cover with the title over gameplay
-# Usage: powershell -File Tools\MakeItchGifs.ps1   (captures needed: L2 L7 L12 L13 P2)
+# Usage: powershell -File Tools\MakeItchGifs.ps1   (captures needed: L2 L16 L7 L13 P2)
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path $PSScriptRoot -Parent
 $out = Join-Path $root 'docs\media\itch'
 $i = 1
-foreach ($t in @('L2', 'L7', 'L12', 'L13', 'P2')) {
+foreach ($t in @('L2', 'L16', 'L7', 'L13', 'P2')) {
     & "$PSScriptRoot\MakeGif.ps1" -Tag $t -Out (Join-Path $out "gif_$i.gif")
     $i++
 }

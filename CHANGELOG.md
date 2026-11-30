@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0] - 2026-11-30
+### Added
+- **Past Self**: in levels 16-17 each run is recorded and replayed beside the next one as a translucent ghost. A ghost standing on a hold plate keeps the doors open, and doors close again when it steps off. CLEAR forgets the recording.
+- Level 16 *Yesterday's Help* and level 17 *Scaffolding* (17 levels in total). The solvability test records the past run and checks that the final machine only wins with its past self.
+- The courier is now the Bezi mascot model (`RawAssets/bezi_mascot.fbx`). It is smooth-shaded by `Tools/Blender/smooth_mascot.py`, faces the camera, and has eye slits and a glowing antenna.
+- Drag and drop: press on a placed part and release on another cell to move it.
+- Web: the browser context menu is blocked over the game, so right-click rotates and removes parts (`Build/Wasm/Template/shell/nocontext.js`).
+
+### Changed
+- The self tests and captures ignore the player's save and never write one.
+- The itch GIFs, cover and trailer were re-recorded with the new courier and a Past Self clip.
+
 ## [0.4.0] - 2026-11-30
 ### Added
 - Crumbling floor hazard (`~`): it holds a courier once and breaks at the end of the step the courier leaves it.

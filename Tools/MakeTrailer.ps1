@@ -1,5 +1,5 @@
-﻿# 30-second trailer (docs\media\itch\trailer.mp4, 1280x720, 30 fps) from Tools\Capture.ps1 clips + the game's music.
-# Needs captures: L2 L7 L13 L12 P2. Optional: -Music path\to\track.wav|mp3 to use other music.
+# 30-second trailer (docs\media\itch\trailer.mp4, 1280x720, 30 fps) from Tools\Capture.ps1 clips + the game's music.
+# Needs captures: L2 L7 L13 L16 P2. Optional: -Music path\to\track.wav|mp3 to use other music.
 # Usage: powershell -File Tools\MakeTrailer.ps1 [-Music file]
 param([string]$Music = '')
 $root = Split-Path $PSScriptRoot -Parent
@@ -23,7 +23,7 @@ $clips = @(
     @('L2', 1.0, 4.5, 'Build the impossible. Gravity points where you say.'),
     @('L7', 2.5, 4.5, 'Fold space with portals.'),
     @('L13', 3.0, 4.5, 'Bridges crumble. Find another way back.'),
-    @('L12', 3.5, 5.0, 'Combine every broken rule.'),
+    @('L16', 3.0, 5.0, 'Your past self comes back to help.'),
     @('P2', 1.0, 3.5, 'Bonus - 10 prototype experiments.')
 )
 $i = 1

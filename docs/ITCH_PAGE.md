@@ -1,4 +1,4 @@
-﻿# itch.io page copy (paste-ready)
+# itch.io page copy (paste-ready)
 
 **Title:** Paradox Workshop
 **Short description / tagline:** Reality has rules. You have parts.
@@ -19,7 +19,7 @@ Also upload `ParadoxWorkshop-Win64.zip` as a Windows download.
 | itch field | File | Notes |
 |---|---|---|
 | Cover image | `cover_630x500.gif` | Animated. `cover_630x500.png` is a still fallback. |
-| Screenshots | `gif_1.gif` to `gif_5.gif` | 640x360 animated: gravity, portals, final level, crumbling bridge, prototype lab |
+| Screenshots | `gif_1.gif` to `gif_5.gif` | 640x360 animated: gravity, Past Self, portals, crumbling bridge, prototype lab |
 | Gameplay video / trailer | `trailer.mp4` | 28 s. itch only takes a YouTube or Vimeo link, so upload it there first. |
 | Theme > Banner | `banner_960x240.png` | |
 | Theme > Background | `background_tile.png` | Set to **Repeat**, colour `#05133D` |
@@ -43,11 +43,14 @@ Place reality-breaking parts on a blueprint grid, press **RUN**, and watch. Your
 - **Shrink Pad:** tiny couriers fit through vents.
 - **Echo Splitter:** one courier becomes two.
 
+### Past Self
+In the final work orders, **every run you make is recorded**. Your next run is joined by a translucent ghost of the last one. Your past self can stand on a plate and hold a door open for you, so the winning plan starts with a run that fails on purpose.
+
 ### Hazards
 Spikes, sealed doors with hold plates, vents, and **crumbling floors** that carry your courier once and then fall away.
 
 ### Content
-- **15 work orders**, from a gentle start to timing puzzles. Every one is proven solvable by an automated test.
+- **17 work orders**, from a gentle start to timing puzzles and two-run Past Self puzzles. Every one is proven solvable by an automated test.
 - A rating on each solve: can you match or beat the designer's part count?
 - **Bonus: Prototype Lab.** 10 small experiments, each breaking a different rule of reality:
   - rain that falls up
@@ -66,7 +69,7 @@ Spikes, sealed doors with hold plates, vents, and **crumbling floors** that carr
 
 | Input | Action |
 |---|---|
-| Left-click | Place a part. Click a placed part to pick it up. |
+| Left-click | Place a part. Click a placed part to pick it up, or drag it to move it. |
 | Right-click | Remove a part, or rotate an arrow |
 | 1-5 | Pick a part |
 | R | Rotate the arrow |
@@ -85,7 +88,7 @@ Desktop **Chrome or Edge** recommended. The game needs WebGPU. Firefox 141+ on W
 ### Built with
 - Unreal Engine 5.9 (WebAssembly + WebGPU preview), C++, Slate.
 - Claude Code (AI coding assistant) for code, tooling and level verification.
-- No Bezi used. The mascot is Bezi's, recoloured orange as a nod to the jam host.
+- No Bezi used. The courier is Bezi's mascot, modelled in Blender and recoloured orange as a nod to the jam host.
 - All sounds and music were synthesized in code. The visuals are built from engine primitives. Font: Roboto (Apache 2.0).
 
 Made for **Bezi Jam 15**.

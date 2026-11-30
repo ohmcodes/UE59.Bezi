@@ -10,7 +10,9 @@
 - [x] Fail reasons: destroyed, parked on plate, endless loop (detected instantly)
 - [x] First-click hint on level 2 for new players
 - [x] "Elegance" rating: parts used compared with the designer's solution
-- [x] 15 levels, all unlocked, progress saved
+- [x] 17 levels, all unlocked, progress saved
+- [x] Past Self: the previous run replays as a ghost that can hold plates (levels 16-17)
+- [x] Drag and drop to move placed parts
 
 ## Prototype Lab (10 samples for the themes)
 - [x] Gravity Painter, Rising Rain, Solid Shadows, Paradox Gears, Falling Up
