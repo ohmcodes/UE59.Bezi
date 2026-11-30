@@ -43,7 +43,7 @@ bool AWorkshopPlayerController::SynthClickButton(const FString& LabelPrefix)
 	return true;
 }
 
-bool AWorkshopPlayerController::SynthClickCell(const FIntPoint& Cell)
+bool AWorkshopPlayerController::CellToAbsolute(const FIntPoint& Cell, FVector2D& OutAbs) const
 {
 	FVector2D Pixel;
 	if (!Board || !ProjectWorldLocationToScreen(Board->CellToWorld(Cell), Pixel, true))
@@ -59,7 +59,31 @@ bool AWorkshopPlayerController::SynthClickCell(const FIntPoint& Cell)
 	const FGeometry& G = ViewportWidget->GetCachedGeometry();
 	// Viewport pixels -> widget local units -> desktop.
 	const FVector2D Local = Pixel * (G.GetLocalSize().X / FMath::Max(1.0, (double)GVC->Viewport->GetSizeXY().X));
-	SynthClickAbsolute(FVector2D(G.LocalToAbsolute(FVector2f(Local))));
+	OutAbs = FVector2D(G.LocalToAbsolute(FVector2f(Local)));
+	return true;
+}
+
+bool AWorkshopPlayerController::SynthClickCell(const FIntPoint& Cell)
+{
+	FVector2D Abs;
+	if (!CellToAbsolute(Cell, Abs)) return false;
+	SynthClickAbsolute(Abs);
+	return true;
+}
+
+bool AWorkshopPlayerController::SynthMouseCell(const FIntPoint& Cell, bool bDown)
+{
+	FVector2D Abs;
+	if (!CellToAbsolute(Cell, Abs)) return false;
+	FSlateApplication& S = FSlateApplication::Get();
+	const TSet<FKey> None;
+	TSet<FKey> Held;
+	Held.Add(EKeys::LeftMouseButton);
+	const FVector2D Last = S.GetCursorPos();
+	S.SetCursorPos(Abs);
+	S.ProcessMouseMoveEvent(FPointerEvent(0, Abs, Last, bDown ? None : Held, EKeys::Invalid, 0.f, FModifierKeysState()));
+	if (bDown) S.ProcessMouseButtonDownEvent(nullptr, FPointerEvent(0, Abs, Abs, Held, EKeys::LeftMouseButton, 0.f, FModifierKeysState()));
+	else S.ProcessMouseButtonUpEvent(FPointerEvent(0, Abs, Abs, None, EKeys::LeftMouseButton, 0.f, FModifierKeysState()));
 	return true;
 }
 
@@ -141,8 +165,33 @@ void AWorkshopPlayerController::TickInputTest(float DeltaTime)
 		if (InputTimer > 0.4f)
 		{
 			Check(Board->GetPlayerPartCount() == 2, TEXT("second arrow placed after R R (down)"));
+			SynthMouseCell(FIntPoint(9, 3), true); // start dragging the down arrow
+			InputPhase = 20;
+			InputTimer = 0.f;
+		}
+		break;
+	case 20:
+		if (InputTimer > 0.3f) { SynthMouseCell(FIntPoint(8, 3), false); InputPhase = 21; InputTimer = 0.f; }
+		break;
+	case 21:
+		if (InputTimer > 0.4f)
+		{
+			Check(Board->HasPlayerPartAt(FIntPoint(8, 3)) && !Board->HasPlayerPartAt(FIntPoint(9, 3)), TEXT("dragging a part moves it"));
+			SynthMouseCell(FIntPoint(8, 3), true);
+			InputPhase = 22;
+			InputTimer = 0.f;
+		}
+		break;
+	case 22:
+		if (InputTimer > 0.3f) { SynthMouseCell(FIntPoint(9, 3), false); InputPhase = 23; InputTimer = 0.f; }
+		break;
+	case 23:
+		if (InputTimer > 0.4f)
+		{
+			Check(Board->HasPlayerPartAt(FIntPoint(9, 3)) && Board->GetPlayerPartCount() == 2, TEXT("dragging it back restores the machine"));
 			SynthKey(EKeys::SpaceBar);
-			Next();
+			InputPhase = 7;
+			InputTimer = 0.f;
 		}
 		break;
 	case 7:

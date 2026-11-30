@@ -86,6 +86,8 @@ private:
 		TObjectPtr<UStaticMeshComponent> Body;
 		TObjectPtr<UStaticMeshComponent> Eye;
 		TObjectPtr<UStaticMeshComponent> Antenna;
+		/** More mascot pieces (eye slits on both faces), destroyed with the body. */
+		TArray<TObjectPtr<UStaticMeshComponent>> Extras;
 		TObjectPtr<UMaterialInstanceDynamic> BodyMID;
 		FVector FromLoc;
 		FVector ToLoc;

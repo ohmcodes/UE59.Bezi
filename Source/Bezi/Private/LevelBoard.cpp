@@ -24,6 +24,7 @@ namespace BoardStyle
 	const FLinearColor Bot(1.0f, 0.4f, 0.04f);
 	const FLinearColor Clone(0.3f, 0.75f, 1.0f);
 	const FLinearColor Eye(0.6f, 1.0f, 1.0f);
+	const FLinearColor MascotEye(0.76f, 0.77f, 0.78f);
 	const FLinearColor Charged(0.75f, 0.35f, 1.0f);
 	const FLinearColor Good(0.2f, 1.0f, 0.4f);
 	const FLinearColor Bad(1.0f, 0.2f, 0.15f);
@@ -557,15 +558,26 @@ void ALevelBoard::SyncBotVisuals(bool bSnap)
 		const FBotState& B = Bots[BotVisuals.Num()];
 		FBotVisual V;
 		const FLinearColor BodyColor = B.bIsClone ? BoardStyle::Clone : BoardStyle::Bot;
+		// The courier is the Bezi mascot: a block with a rounded top and two grey eye slits toward the front.
 		V.Body = NewMesh(A->Cube, A->Solid, BodyColor, 0.15f, &V.BodyMID);
-		V.Eye = NewMesh(A->Cube, A->Glow, BoardStyle::Eye, 5.f);
-		V.Eye->AttachToComponent(V.Body, FAttachmentTransformRules::KeepRelativeTransform);
-		V.Eye->SetRelativeLocation(FVector(48.f, 0.f, 14.f));
-		V.Eye->SetRelativeScale3D(FVector(0.12f, 0.55f, 0.22f));
-		V.Antenna = NewMesh(A->Sphere, A->Glow, BodyColor, 4.f);
+		V.Antenna = NewMesh(A->Sphere, A->Solid, BodyColor, 0.15f); // the dome
+		if (V.BodyMID) V.Antenna->SetMaterial(0, V.BodyMID); // same colour as the body, charged or clone
 		V.Antenna->AttachToComponent(V.Body, FAttachmentTransformRules::KeepRelativeTransform);
-		V.Antenna->SetRelativeLocation(FVector(-10.f, 0.f, 68.f));
-		V.Antenna->SetRelativeScale3D(FVector(0.28f));
+		V.Antenna->SetRelativeLocation(FVector(0.f, 0.f, 50.f));
+		V.Antenna->SetRelativeScale3D(FVector(1.f, 1.f, 0.9f));
+		// Eyes on both faces: the body turns around when it walks the other way, so one face always looks at the camera.
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			for (int32 k = 0; k < 2; ++k)
+			{
+				UStaticMeshComponent* EyeMesh = NewMesh(A->Cube, A->Glow, BoardStyle::MascotEye, 1.2f);
+				EyeMesh->AttachToComponent(V.Body, FAttachmentTransformRules::KeepRelativeTransform);
+				EyeMesh->SetRelativeLocation(FVector(4.f + k * 26.f, Side == 0 ? 51.f : -51.f, 8.f));
+				EyeMesh->SetRelativeScale3D(FVector(0.15f, 0.03f, 0.28f));
+				EyeMesh->SetCastShadow(false);
+				if (!V.Eye) V.Eye = EyeMesh; else V.Extras.Add(EyeMesh);
+			}
+		}
 		V.FromLoc = V.ToLoc = FVector(B.Pos.X * BoardStyle::Cell, 0.f, B.Pos.Y * BoardStyle::Cell);
 		V.FromRot = V.ToRot = BotRotation(B.Gravity, B.Walk);
 		V.FromScale = V.ToScale = B.bSmall ? 0.45f : 0.62f;
@@ -628,6 +640,7 @@ void ALevelBoard::StartRun()
 		if (V.Body) { SpawnedComponents.Remove(V.Body); V.Body->DestroyComponent(); }
 		if (V.Eye) { SpawnedComponents.Remove(V.Eye); V.Eye->DestroyComponent(); }
 		if (V.Antenna) { SpawnedComponents.Remove(V.Antenna); V.Antenna->DestroyComponent(); }
+		for (UStaticMeshComponent* X : V.Extras) { if (X) { SpawnedComponents.Remove(X); X->DestroyComponent(); } }
 	}
 	BotVisuals.Reset();
 	RebuildPartVisuals();
@@ -650,6 +663,7 @@ void ALevelBoard::StopRun()
 		if (V.Body) { SpawnedComponents.Remove(V.Body); V.Body->DestroyComponent(); }
 		if (V.Eye) { SpawnedComponents.Remove(V.Eye); V.Eye->DestroyComponent(); }
 		if (V.Antenna) { SpawnedComponents.Remove(V.Antenna); V.Antenna->DestroyComponent(); }
+		for (UStaticMeshComponent* X : V.Extras) { if (X) { SpawnedComponents.Remove(X); X->DestroyComponent(); } }
 	}
 	BotVisuals.Reset();
 	RebuildPartVisuals();

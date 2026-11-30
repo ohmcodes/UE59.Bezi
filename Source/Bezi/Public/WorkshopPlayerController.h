@@ -89,6 +89,9 @@ private:
 	bool SynthClickButton(const FString& LabelPrefix);
 	bool SynthClickCell(const FIntPoint& Cell);
 	void SynthKey(const FKey& Key);
+	/** Half a click on a cell (for drag tests): mouse down, or move + mouse up. */
+	bool SynthMouseCell(const FIntPoint& Cell, bool bDown);
+	bool CellToAbsolute(const FIntPoint& Cell, FVector2D& OutAbs) const;
 	void Check(bool bOk, const TCHAR* What);
 	bool bInputTest = false;
 	int32 InputPhase = 0;
@@ -136,4 +139,10 @@ private:
 	FIntPoint PlacementDir = FIntPoint(0, 1);
 	FText StatusText;
 	FVector2D LastViewportSize = FVector2D::ZeroVector;
+
+	/** Drag and drop: pressing on a placed part picks it up; releasing on another cell drops it there. */
+	void HandleDragRelease();
+	bool bDragging = false;
+	FIntPoint DragFrom = FIntPoint::ZeroValue;
+	FIntPoint DragDir = FIntPoint(0, 1);
 };

@@ -113,6 +113,7 @@ int32 AWorkshopPlayerController::GetLevelCount() const
 void AWorkshopPlayerController::ShowScreen(EWorkshopScreen NewScreen)
 {
 	const bool bLeavingProto = Screen == EWorkshopScreen::ProtoPlaying && NewScreen != EWorkshopScreen::ProtoPlaying;
+	bDragging = false;
 	Screen = NewScreen;
 	if (bLeavingProto && Proto)
 	{
@@ -205,7 +206,7 @@ void AWorkshopPlayerController::HandleModeChanged(EBoardMode Mode)
 	if (Mode == EBoardMode::Won)
 	{
 		const FLevelDef& L = Board->GetLevel();
-		if (Save && !bShotMode && !bInputTest)
+		if (Save && !bShotMode && !bInputTest && !bCapture)
 		{
 			Save->Completed.AddUnique(L.Id);
 			int32& Best = Save->BestParts.FindOrAdd(L.Id, MAX_int32);
@@ -472,6 +473,29 @@ void AWorkshopPlayerController::UpdateHover()
 	Board->SetHover(Cell, bValid, bValid ? SelectedPart : EPart::None, PlacementDir);
 }
 
+void AWorkshopPlayerController::HandleDragRelease()
+{
+	bDragging = false;
+	if (!Board || Board->GetMode() != EBoardMode::Build || SelectedPart == EPart::None) return;
+	FIntPoint Cell;
+	const bool bOnBoard = !SWorkshopHUD::IsPointerOverUI() && GetMouseCell(Cell);
+	if (bOnBoard && Cell == DragFrom)
+	{
+		return; // a plain click: the part stays picked up, as before
+	}
+	if (bOnBoard && Board->PlacePart(SelectedPart, Cell, DragDir) == EPlaceResult::Ok)
+	{
+		SetStatus(LOCTEXT("Moved", "Moved."));
+	}
+	else
+	{
+		// Dropped somewhere it can't go: put it back where it came from.
+		Board->PlacePart(SelectedPart, DragFrom, DragDir);
+		SetStatus(LOCTEXT("DropBack", "It can't go there. Put back."));
+	}
+	RefreshHUD();
+}
+
 void AWorkshopPlayerController::HandleClick(bool bRight)
 {
 	if (!Board || Screen != EWorkshopScreen::Playing || Board->GetMode() != EBoardMode::Build || SWorkshopHUD::IsPointerOverUI())
@@ -503,7 +527,10 @@ void AWorkshopPlayerController::HandleClick(bool bRight)
 		{
 			SelectedPart = Picked;
 			if (Picked == EPart::Arrow) PlacementDir = Removed.Dir;
-			SetStatus(LOCTEXT("PickedUp", "Picked up. Click an empty cell to place it again."));
+			bDragging = true;
+			DragFrom = Cell;
+			DragDir = Removed.Dir;
+			SetStatus(LOCTEXT("PickedUp", "Picked up. Drag it to another cell, or click an empty cell to place it again."));
 		}
 		RefreshHUD();
 		return;
@@ -749,6 +776,7 @@ void AWorkshopPlayerController::PlayerTick(float DeltaTime)
 	else if (Screen == EWorkshopScreen::Playing)
 	{
 		if (WasInputKeyJustPressed(EKeys::LeftMouseButton)) HandleClick(false);
+		if (bDragging && WasInputKeyJustReleased(EKeys::LeftMouseButton)) HandleDragRelease();
 		if (WasInputKeyJustPressed(EKeys::RightMouseButton)) HandleClick(true);
 		if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::Enter))
 		{

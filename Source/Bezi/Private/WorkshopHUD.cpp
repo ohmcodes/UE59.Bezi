@@ -338,7 +338,7 @@ TSharedRef<SWidget> SWorkshopHUD::BuildHowTo()
 			.Text(LOCTEXT("How1", "Your courier walks on its own. It falls when nothing holds it up and turns around at walls. You can't steer it. You can only build the world it walks through.")) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
 		[ SNew(STextBlock).Font(Font(19)).ColorAndOpacity(Ink).AutoWrapText(true)
-			.Text(LOCTEXT("How2", "BUILD: pick a part in the tray (or press 1-5), then click an empty cell. Click a part again to pick it up. Right-click removes it, or rotates an arrow. R rotates too.")) ]
+			.Text(LOCTEXT("How2", "BUILD: pick a part in the tray (or press 1-5), then click an empty cell. Drag a placed part to move it, or click it to pick it up. Right-click removes it, or rotates an arrow. R rotates too.")) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 12)
 		[ SNew(STextBlock).Font(Font(19)).ColorAndOpacity(Ink).AutoWrapText(true)
 			.Text(LOCTEXT("How3", "RUN (Space) to test your machine. Stop at any time to tweak it. F changes speed. Fewer parts is more elegant.")) ];
