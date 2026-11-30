@@ -20,6 +20,7 @@ namespace BoardStyle
 	const FLinearColor Exit(0.2f, 1.0f, 0.35f);
 	const FLinearColor Plate(1.0f, 0.85f, 0.15f);
 	const FLinearColor Door(1.0f, 0.25f, 0.2f);
+	const FLinearColor Crumble(0.95f, 0.6f, 0.3f);
 	const FLinearColor Bot(1.0f, 0.4f, 0.04f);
 	const FLinearColor Clone(0.3f, 0.75f, 1.0f);
 	const FLinearColor Eye(0.6f, 1.0f, 1.0f);
@@ -116,6 +117,7 @@ void ALevelBoard::ClearVisuals()
 	HoverCellMID = nullptr;
 	TutorialMarker = nullptr;
 	TutorialMID = nullptr;
+	CrumbleMeshes.Reset();
 }
 
 FVector ALevelBoard::CellToWorld(const FIntPoint& Cell, float Depth) const
@@ -251,6 +253,15 @@ void ALevelBoard::BuildStaticVisuals()
 				Core->SetRelativeScale3D(FVector(0.35f));
 				Core->SetCastShadow(false);
 				ExitCores.Add(Core);
+				break;
+			}
+			case ETile::Crumble:
+			{
+				// Three cracked slabs that read as "this won't hold for long".
+				UStaticMeshComponent* Slab = NewMesh(A->Cube, A->Solid, BoardStyle::Crumble, 0.15f);
+				Slab->SetRelativeLocation(P + FVector(0.f, 0.f, 20.f));
+				Slab->SetRelativeScale3D(FVector(0.94f, 0.9f, 0.5f));
+				CrumbleMeshes.Add(FIntPoint(X, Y), Slab);
 				break;
 			}
 			case ETile::Plate:
@@ -622,6 +633,7 @@ void ALevelBoard::StartRun()
 	RebuildPartVisuals();
 	SyncBotVisuals(true);
 	UpdateDoorVisuals(false);
+	ResetCrumbleVisuals();
 	StepTimer = 0.f;
 	EndDelay = 0.f;
 	FailReason.Reset();
@@ -643,6 +655,7 @@ void ALevelBoard::StopRun()
 	RebuildPartVisuals();
 	SyncBotVisuals(true);
 	UpdateDoorVisuals(false);
+	ResetCrumbleVisuals();
 	SetMode(EBoardMode::Build);
 }
 
@@ -650,6 +663,14 @@ void ALevelBoard::SetMode(EBoardMode NewMode)
 {
 	Mode = NewMode;
 	OnModeChanged.Broadcast(Mode);
+}
+
+void ALevelBoard::ResetCrumbleVisuals()
+{
+	for (const TPair<FIntPoint, TObjectPtr<UStaticMeshComponent>>& It : CrumbleMeshes)
+	{
+		if (It.Value) It.Value->SetVisibility(true);
+	}
 }
 
 void ALevelBoard::UpdateDoorVisuals(bool bOpen)
@@ -723,6 +744,14 @@ void ALevelBoard::HandleStepEvents()
 			break;
 		case ESimEvent::Died:
 			SpawnFx(At, BoardStyle::Bad, 0.4f, 2.0f, 0.5f);
+			break;
+		case ESimEvent::Crumbled:
+			if (TObjectPtr<UStaticMeshComponent>* Slab = CrumbleMeshes.Find(E.Cell))
+			{
+				if (*Slab) (*Slab)->SetVisibility(false);
+			}
+			SpawnFx(CellToWorld(E.Cell, 0.f), BoardStyle::Crumble, 0.5f, 1.3f, 0.35f);
+			PlaySound(TEXT("click"));
 			break;
 		default:
 			break;

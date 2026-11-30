@@ -1,6 +1,7 @@
 #include "WorkshopHUD.h"
 
 #include "BeziArtSet.h"
+#include "Engine/Texture2D.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "LevelLibrary.h"
 #include "Proto/ProtoBoard.h"
@@ -39,6 +40,20 @@ namespace HudStyle
 			}
 		}
 		return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
+	}
+
+	/** The orange Bezi mascot (DA_Art->Mascot); an empty brush if it was not imported. */
+	const FSlateBrush* MascotBrush()
+	{
+		static FSlateBrush Brush;
+		UBeziArtSet* Art = UBeziArtSet::Get();
+		if (Art && Art->Mascot && Brush.GetResourceObject() != Art->Mascot)
+		{
+			Brush.SetResourceObject(Art->Mascot);
+			Brush.ImageSize = FVector2D(110.f, 110.f);
+			Brush.DrawAs = ESlateBrushDrawType::Image;
+		}
+		return &Brush;
 	}
 
 	const FSlateBrush* PanelBrush()
@@ -231,6 +246,8 @@ TSharedRef<SWidget> SWorkshopHUD::BuildTitle()
 		[
 			Panel(
 				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 4)
+				[ SNew(SBox).WidthOverride(110.f).HeightOverride(110.f)[ SNew(SImage).Image(HudStyle::MascotBrush()) ] ]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[ Text(LOCTEXT("Title", "PARADOX WORKSHOP"), 64, Accent, true) ]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 26)
@@ -377,7 +394,7 @@ TSharedRef<SWidget> SWorkshopHUD::BuildCredits()
 						.Text(LOCTEXT("Cred1", "Paradox Workshop\nDesign & development: ohmcodes\nBuilt in Unreal Engine 5.9 (WebAssembly + WebGPU preview) with Claude Code.\nMade in 4 days for Bezi Jam 15. Themes: UNREAL + BLUEPRINT.")) ]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, 12)
 					[ SNew(STextBlock).Font(Font(16)).ColorAndOpacity(Dim).AutoWrapText(true).Justification(ETextJustify::Center)
-						.Text(LOCTEXT("Cred2", "All visuals are built from engine primitives. All sounds were synthesized for this game. Font: Roboto (Apache 2.0).")) ]
+						.Text(LOCTEXT("Cred2", "All visuals are built from engine primitives. All sounds were synthesized for this game. Font: Roboto (Apache 2.0). Mascot: the Bezi mascot, recoloured, used for Bezi Jam 15.")) ]
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 12, 0, 0)
 					[ MakeButton(LOCTEXT("Back3", "BACK"), Neutral, [W]() { if (W.IsValid()) W->ShowScreen(EWorkshopScreen::Title); }, 20, 180.f) ],
 					FMargin(36.f))

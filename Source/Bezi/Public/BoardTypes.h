@@ -15,6 +15,7 @@ enum class ETile : uint8
 	Exit,     // 'E'  goal
 	Plate,    // 'H'  hold plate: the first bot that enters docks here for good and opens all doors
 	Door,     // 'D'  solid until any plate holds a docked bot
+	Crumble,  // '~'  solid floor that breaks once a courier steps off it
 };
 
 /** Player-placeable reality-breaking parts. */

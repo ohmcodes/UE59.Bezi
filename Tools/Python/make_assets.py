@@ -107,6 +107,8 @@ def make_art_set(solid, glow, ghost):
             sounds[key] = unreal.load_asset(p)
     if sounds:
         da.set_editor_property("sounds", sounds)
+    if EAL.does_asset_exist(f"{ART}/T_Mascot"):
+        da.set_editor_property("mascot", unreal.load_asset(f"{ART}/T_Mascot"))
     EAL.save_loaded_asset(da)
     log(f"DA_Art saved with {len(sounds)} sounds")
 

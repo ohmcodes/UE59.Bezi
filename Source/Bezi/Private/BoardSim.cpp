@@ -1,4 +1,5 @@
 #include "BoardSim.h"
+#include "Misc/ScopeExit.h"
 
 #define LOCTEXT_NAMESPACE "BoardSim"
 
@@ -122,6 +123,7 @@ bool FBoardSim::ParseLevel(const FLevelDef& Level, TArray<ETile>& OutTiles, FInt
 			case TEXT('E'): T = ETile::Exit; bFoundExit = true; break;
 			case TEXT('H'): T = ETile::Plate; break;
 			case TEXT('D'): T = ETile::Door; break;
+			case TEXT('~'): T = ETile::Crumble; break;
 			case TEXT('S'): OutStart = Cell; OutStartWalk = BoardDirs::Right; bFoundStart = true; break;
 			case TEXT('s'): OutStart = Cell; OutStartWalk = BoardDirs::Left; bFoundStart = true; break;
 			default:
@@ -208,6 +210,7 @@ bool FBoardSim::Init(const FLevelDef& Level, const TArray<FPlacedPart>& InParts,
 	PendingClones.Reset();
 	UsedEchoes.Reset();
 	OccupiedPlates.Reset();
+	Broken.Reset();
 	SeenStates.Reset();
 	StepEvents.Reset();
 	bDoorsOpen = false;
@@ -257,6 +260,7 @@ bool FBoardSim::IsSolidFor(const FIntPoint& C, const FBotState& Bot) const
 	case ETile::Bedrock: return true;
 	case ETile::Vent:    return !Bot.bSmall;
 	case ETile::Door:    return !bDoorsOpen;
+	case ETile::Crumble: return !Broken.Contains(C);
 	default:             return false;
 	}
 }
@@ -270,6 +274,7 @@ void FBoardSim::Step()
 	StepEvents.Reset();
 	++StepCount;
 
+	TArray<FIntPoint> PendingBreaks;
 	for (int32 i = 0; i < Bots.Num(); ++i)
 	{
 		FBotState& Bot = Bots[i];
@@ -277,6 +282,16 @@ void FBoardSim::Step()
 		{
 			continue;
 		}
+		// Whatever happens below, if the bot ends up somewhere else, the crumbling floor it stood on gives way.
+		const FIntPoint OldPos = Bot.Pos;
+		const FIntPoint OldFloor = Bot.Pos + Bot.Gravity;
+		ON_SCOPE_EXIT
+		{
+			if (Bots[i].Pos != OldPos && GetTile(OldFloor) == ETile::Crumble && !Broken.Contains(OldFloor))
+			{
+				PendingBreaks.AddUnique(OldFloor);
+			}
+		};
 
 		const FIntPoint Below = Bot.Pos + Bot.Gravity;
 		if (!IsSolidFor(Below, Bot))
@@ -308,6 +323,12 @@ void FBoardSim::Step()
 
 		Bot.Walk = BoardDirs::Neg(Bot.Walk);
 		Emit(ESimEvent::Turn, i, Bot.Pos);
+	}
+
+	for (const FIntPoint& C : PendingBreaks)
+	{
+		Broken.Add(C);
+		Emit(ESimEvent::Crumbled, INDEX_NONE, C);
 	}
 
 	// Clones join after everyone moved so they start fresh next step.
@@ -451,7 +472,7 @@ void FBoardSim::Decide()
 		return;
 	}
 	// The sim is deterministic, so a repeated state means an endless loop: fail right away instead of at MaxSteps.
-	FString Key = FString::Printf(TEXT("%d|%d|"), bDoorsOpen ? 1 : 0, UsedEchoes.Num());
+	FString Key = FString::Printf(TEXT("%d|%d|%d|"), bDoorsOpen ? 1 : 0, UsedEchoes.Num(), Broken.Num());
 	for (const FBotState& Bot : Bots)
 	{
 		Key += FString::Printf(TEXT("%d,%d,%d,%d,%d,%d,%d%d%d%d;"), Bot.Pos.X, Bot.Pos.Y, Bot.Gravity.X, Bot.Gravity.Y,

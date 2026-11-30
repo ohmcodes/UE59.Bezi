@@ -99,6 +99,16 @@ bool FBeziSimRulesTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("gravity right"), Sim.GetBots()[0].Gravity, BoardDirs::Right);
 		TestEqual(TEXT("walk up"), Sim.GetBots()[0].Walk, BoardDirs::Up);
 	}
+	// Crumbling floor: holds the courier, breaks after it steps off, and the way back is gone.
+	{
+		FBoardSim Sim;
+		Sim.Init(MakeLevel({ TEXT("#######"), TEXT("#S...E#"), TEXT("##~####"), TEXT("##^####") }), {});
+		Sim.Step(); // onto the crumbling floor's cell
+		TestFalse(TEXT("crumble holds while standing"), Sim.IsBroken(FIntPoint(2, 1)));
+		Sim.Step(); // steps off
+		TestTrue(TEXT("crumble breaks after stepping off"), Sim.IsBroken(FIntPoint(2, 1)));
+		TestEqual(TEXT("crossing once still reaches the exit"), (int32)Sim.RunToEnd(), (int32)ESimResult::Won);
+	}
 	return true;
 }
 

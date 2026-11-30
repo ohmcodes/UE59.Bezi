@@ -8,6 +8,7 @@ class UStaticMesh;
 class UMaterialInterface;
 class USoundBase;
 class UFont;
+class UTexture2D;
 
 /**
  * One data asset (/Game/Art/DA_Art) that hard-references every mesh, material, font and sound the game spawns
@@ -33,6 +34,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Materials") TObjectPtr<UMaterialInterface> Ghost;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI") TObjectPtr<UObject> Font;
+	/** The Bezi mascot, recoloured orange (Branding/mascot-orange.png, imported by Tools/Python/import_mascot.py). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI") TObjectPtr<UTexture2D> Mascot;
 
 	/** Optional sounds keyed by name ("place", "run", "win", "fail", "portal", "flip", "click", ...). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Audio") TMap<FName, TObjectPtr<USoundBase>> Sounds;

@@ -20,6 +20,7 @@ enum class ESimEvent : uint8
 	DoorsOpened,
 	Exited,
 	Died,
+	Crumbled,
 };
 
 struct FSimEventRecord
@@ -56,7 +57,8 @@ enum class ESimResult : uint8 { Running, Won, Failed };
  *   3. Else if charged and the blocker is a phaseable wall with open space behind it, pass through.
  *   4. Else turn around.
  * Entering a cell applies its tile (spikes, exit, plate) and its part (arrow, phase, portal, shrink, echo).
- * Leaving the grid destroys the bot.
+ * Leaving the grid destroys the bot. A crumbling floor breaks at the end of the step in which a bot stepped off it,
+ * so a courier and an echo spawned on the same cell both get to leave it.
  */
 class BEZI_API FBoardSim
 {
@@ -74,6 +76,7 @@ public:
 	const TArray<FSimEventRecord>& GetStepEvents() const { return StepEvents; }
 	int32 GetStepCount() const { return StepCount; }
 	bool AreDoorsOpen() const { return bDoorsOpen; }
+	bool IsBroken(const FIntPoint& C) const { return Broken.Contains(C); }
 	bool IsEchoUsed(int32 PartIndex) const { return UsedEchoes.Contains(PartIndex); }
 
 	int32 GetWidth() const { return Width; }
@@ -107,6 +110,8 @@ private:
 	TArray<FBotState> PendingClones;
 	TSet<int32> UsedEchoes;
 	TSet<FIntPoint> OccupiedPlates;
+	/** Crumbling floors that already broke this run. */
+	TSet<FIntPoint> Broken;
 	TSet<FString> SeenStates;
 	TArray<FSimEventRecord> StepEvents;
 	bool bDoorsOpen = false;

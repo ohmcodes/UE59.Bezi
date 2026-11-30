@@ -6,7 +6,7 @@
  *   .  empty                 #  wall (phaseable)        X  bedrock (not phaseable)
  *   %  vent (tiny only)      ^  spikes                  E  exit
  *   H  hold plate            D  door (opens while a courier is docked on any plate)
- *   S  start, walking right  s  start, walking left
+ *   S  start, walking right  s  start, walking left       ~  crumbling floor (breaks once a courier steps off it)
  *
  * Lowercase part letters in Rows are LOCKED parts the player cannot move:
  *   u d l r  gravity arrow (up/down/left/right)   p phase gate   o portal   z shrink pad   e echo splitter
@@ -274,6 +274,62 @@ namespace
 				TEXT("#####........#"),
 				TEXT("#H....e...u..#"),
 				TEXT("##############"),
+			}));
+
+		// --- Bonus work orders: crumbling floors.
+
+		Out.Add(Make(TEXT("13"), TEXT("Burnt Bridges"),
+			TEXT("Orange floor crumbles once you step off it. You can cross it once. Find another way back."),
+			TEXT("a2"),
+			{
+				TEXT("############"),
+				TEXT("#..........#"),
+				TEXT("#E.S.......#"),
+				TEXT("####~~~~####"),
+				TEXT("####^^^^####"),
+			},
+			{
+				TEXT("############"),
+				TEXT("#.d........#"),
+				TEXT("#E.S.....u.#"),
+				TEXT("####~~~~####"),
+				TEXT("####^^^^####"),
+			}));
+
+		Out.Add(Make(TEXT("14"), TEXT("Return Ticket"),
+			TEXT("The exit is sealed behind you and the bridge won't survive a second crossing. Fold space instead."),
+			TEXT("o2"),
+			{
+				TEXT("############"),
+				TEXT("#..........#"),
+				TEXT("#E#S.......#"),
+				TEXT("####~~~~####"),
+				TEXT("####^^^^####"),
+			},
+			{
+				TEXT("############"),
+				TEXT("#o.........#"),
+				TEXT("#E#S.....o.#"),
+				TEXT("####~~~~####"),
+				TEXT("####^^^^####"),
+			}));
+
+		Out.Add(Make(TEXT("15"), TEXT("Bridge for One"),
+			TEXT("Someone has to hold the plate before you reach the door, and the floor only takes one trip. Timing is everything."),
+			TEXT("e1"),
+			{
+				TEXT("#############"),
+				TEXT("#...........#"),
+				TEXT("#E.D...sH...#"),
+				TEXT("#####~~######"),
+				TEXT("#####^^######"),
+			},
+			{
+				TEXT("#############"),
+				TEXT("#...........#"),
+				TEXT("#E.D..esH...#"),
+				TEXT("#####~~######"),
+				TEXT("#####^^######"),
 			}));
 
 		return Out;

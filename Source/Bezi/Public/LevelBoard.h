@@ -164,5 +164,8 @@ private:
 	TObjectPtr<UMaterialInstanceDynamic> HoverCellMID;
 	/** Level 02 only: pulses on the first cell of the reference solution until the player places a part. */
 	TObjectPtr<UStaticMeshComponent> TutorialMarker;
+	/** One mesh per crumbling floor so it can vanish when it breaks. */
+	TMap<FIntPoint, TObjectPtr<UStaticMeshComponent>> CrumbleMeshes;
+	void ResetCrumbleVisuals();
 	TObjectPtr<UMaterialInstanceDynamic> TutorialMID;
 };
