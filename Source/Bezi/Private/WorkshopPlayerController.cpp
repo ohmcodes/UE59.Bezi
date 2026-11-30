@@ -61,6 +61,12 @@ void AWorkshopPlayerController::BeginPlay()
 
 	bInputTest = FParse::Param(FCommandLine::Get(), TEXT("BeziInputTest"));
 	bProtoShots = FParse::Param(FCommandLine::Get(), TEXT("BeziProtoShots"));
+	if (FParse::Value(FCommandLine::Get(), TEXT("BeziCapture="), CaptureTag))
+	{
+		bCapture = CaptureTag.Len() > 1;
+		bCaptureProto = CaptureTag.StartsWith(TEXT("P"));
+		CaptureIndex = FCString::Atoi(*CaptureTag.Mid(1)) - 1;
+	}
 
 	FString ShotArg;
 	if (FParse::Value(FCommandLine::Get(), TEXT("BeziShots="), ShotArg, false) || FParse::Param(FCommandLine::Get(), TEXT("BeziShots")))
@@ -544,6 +550,91 @@ void AWorkshopPlayerController::ApplyReferenceSolution()
 	}
 }
 
+void AWorkshopPlayerController::CaptureFrame()
+{
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Capture") / CaptureTag / FString::Printf(TEXT("f_%04d.png"), CaptureFrameNum++));
+	FScreenshotRequest::RequestScreenshot(Path, true, false);
+}
+
+void AWorkshopPlayerController::TickCapture(float DeltaTime)
+{
+	CaptureTimer += DeltaTime;
+	FProtoGame* G = Proto ? Proto->GetGame() : nullptr;
+	switch (CapturePhase)
+	{
+	case 0: // let the title settle, then open the level with nothing built
+		if (CaptureTimer > 1.5f)
+		{
+			if (bCaptureProto)
+			{
+				OpenPrototype(CaptureIndex);
+				G = Proto ? Proto->GetGame() : nullptr;
+				if (G)
+				{
+					G->ApplySolution();
+					for (const TPair<FIntPoint, int32>& It : G->GetPlaced()) CaptureProtoParts.Add(TPair<FIntPoint, int32>(It.Key, It.Value));
+					G->ClearBuild();
+				}
+			}
+			else
+			{
+				PlayLevel(CaptureIndex);
+				CaptureParts = FBoardSim::ParseSolution(Board->GetLevel());
+			}
+			CapturePhase = 1;
+			CaptureTimer = 0.f;
+		}
+		break;
+	case 1: // empty board, then one part every half second
+		CaptureFrame();
+		if (CaptureTimer > 0.8f)
+		{
+			if (bCaptureProto && CaptureProtoParts.Num())
+			{
+				const TPair<FIntPoint, int32> P = CaptureProtoParts[0];
+				CaptureProtoParts.RemoveAt(0);
+				if (G) { G->SelectedTool = P.Value; G->PlaceForDemo(P.Key, P.Value); }
+				RefreshHUD();
+				CaptureTimer = 0.3f;
+			}
+			else if (!bCaptureProto && CaptureParts.Num())
+			{
+				const FPlacedPart P = CaptureParts[0];
+				CaptureParts.RemoveAt(0);
+				SelectPart(P.Type);
+				Board->PlacePart(P.Type, P.Cell, P.Dir);
+				RefreshHUD();
+				CaptureTimer = 0.3f;
+			}
+			else
+			{
+				if (bCaptureProto) ToggleProtoRun(); else ToggleRun();
+				CapturePhase = 2;
+				CaptureTimer = 0.f;
+			}
+		}
+		break;
+	case 2: // run until decided, plus a beat on the result
+	{
+		CaptureFrame();
+		const bool bDone = bCaptureProto ? (G && G->GetState() != EProtoState::Running) : (Board->GetMode() == EBoardMode::Won || Board->GetMode() == EBoardMode::Failed);
+		if (!bDone) CaptureTimer = 0.f;
+		if ((bDone && CaptureTimer > 1.5f) || CaptureFrameNum > 900)
+		{
+			UE_LOG(LogTemp, Display, TEXT("BeziCapture: %s done, %d frames"), *CaptureTag, CaptureFrameNum);
+			CapturePhase = 3;
+			CaptureTimer = 0.f;
+		}
+		break;
+	}
+	case 3:
+		if (CaptureTimer > 0.5f) { ConsoleCommand(TEXT("quit")); CapturePhase = 4; }
+		break;
+	default:
+		break;
+	}
+}
+
 void AWorkshopPlayerController::TakeShot(const FString& Name)
 {
 	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / (Name + TEXT(".png")));
@@ -633,6 +724,10 @@ void AWorkshopPlayerController::PlayerTick(float DeltaTime)
 	if (bProtoShots)
 	{
 		TickProtoShots(DeltaTime);
+	}
+	if (bCapture)
+	{
+		TickCapture(DeltaTime);
 	}
 
 	// Fit the camera whenever the viewport (browser canvas) changes size.

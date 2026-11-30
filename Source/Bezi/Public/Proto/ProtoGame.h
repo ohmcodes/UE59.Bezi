@@ -91,6 +91,8 @@ public:
 	int32 CountUsed(int32 Tool) const;
 	int32 Remaining(int32 Tool) const { return Tools.IsValidIndex(Tool) ? Tools[Tool].Limit - CountUsed(Tool) : 0; }
 	void ClearBuild() { if (State == EProtoState::Build) Placed.Reset(); }
+	/** Places an item without checks (demo capture replays a solution one part at a time). */
+	void PlaceForDemo(const FIntPoint& Cell, int32 Tool) { Placed.Add(Cell, Tool); Sounds.Add(TEXT("place")); }
 	const TMap<FIntPoint, int32>& GetPlaced() const { return Placed; }
 	/** Places the reference solution (used by the automation test and the screenshot tour). */
 	virtual void ApplySolution() = 0;

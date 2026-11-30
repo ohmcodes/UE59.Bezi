@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0] - 2026-11-30
+### Added
+- Crumbling floor hazard (`~`): it holds a courier once and breaks at the end of the step the courier leaves it.
+- 3 new levels built around it: 13 Burnt Bridges, 14 Return Ticket, 15 Bridge for One (15 levels in total).
+- The Bezi mascot, recoloured orange, on the title screen, the web loading cover and as the favicon (`Branding/`).
+- Web page branding: splash image, favicon, orange theme colour, key hint. The game now starts as soon as it has loaded (`StartMode=Auto`).
+- `Tools/Capture.ps1`: fixed-15-fps frame capture of a level or prototype being built and solved.
+- `Tools/MakeItchGifs.ps1`, `MakeItchTheme.ps1` and `MakeTrailer.ps1`: animated cover, 5 GIF screenshots, banner, background tile, embed background and a 28-second trailer, all in `docs/media/itch/`.
+
 ## [0.3.1] - 2026-11-30
 ### Added
 - Level 2 shows a pulsing cell where the first part goes until the player places one.

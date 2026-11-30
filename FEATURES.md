@@ -6,11 +6,11 @@
 - [x] Run mode: deterministic simulation with smooth playback; stop and tweak at any time
 - [x] Speed x1 / x2 / x4
 - [x] Parts: Gravity Arrow, Phase Gate, Portal pair, Shrink Pad, Echo Splitter
-- [x] Tiles: wall, bedrock, vent, spikes, exit, hold plate, door
+- [x] Tiles: wall, bedrock, vent, spikes, exit, hold plate, door, crumbling floor
 - [x] Fail reasons: destroyed, parked on plate, endless loop (detected instantly)
 - [x] First-click hint on level 2 for new players
 - [x] "Elegance" rating: parts used compared with the designer's solution
-- [x] 12 levels, all unlocked, progress saved
+- [x] 15 levels, all unlocked, progress saved
 
 ## Prototype Lab (10 samples for the themes)
 - [x] Gravity Painter, Rising Rain, Solid Shadows, Paradox Gears, Falling Up

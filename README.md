@@ -14,6 +14,8 @@ A courier bot walks on its own: it falls, walks forward and turns at walls. You 
 | **Shrink Pad** | size: tiny couriers fit through vents |
 | **Echo Splitter** | identity: one courier becomes two |
 
+Hazards: spikes, doors with hold plates, vents, and crumbling floors that carry the courier only once.
+
 ### Jam themes
 - **UNREAL**: every part breaks a law of physics.
 - **BLUEPRINT**: the player builds the impossible. Placing parts on a blueprint-paper grid *is* the game.

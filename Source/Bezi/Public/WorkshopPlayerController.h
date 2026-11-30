@@ -109,6 +109,22 @@ private:
 	float ProtoShotTimer = 0.f;
 	FVector2D LastProtoViewportSize = FVector2D::ZeroVector;
 
+	/**
+	 * -BeziCapture=L12 (level 12) or -BeziCapture=P2 (prototype 2): records every frame to Saved/Capture/<tag>/ while the
+	 * reference solution is built one part at a time and then run. Use with -benchmark -fps=15 for a steady frame rate.
+	 */
+	void TickCapture(float DeltaTime);
+	void CaptureFrame();
+	bool bCapture = false;
+	bool bCaptureProto = false;
+	int32 CaptureIndex = 0;
+	int32 CapturePhase = 0;
+	int32 CaptureFrameNum = 0;
+	float CaptureTimer = 0.f;
+	FString CaptureTag;
+	TArray<FPlacedPart> CaptureParts;
+	TArray<TPair<FIntPoint, int32>> CaptureProtoParts;
+
 	UPROPERTY(Transient) TObjectPtr<AProtoBoard> Proto;
 	UPROPERTY(Transient) TObjectPtr<ALevelBoard> Board;
 	UPROPERTY(Transient) TObjectPtr<UBeziSaveGame> Save;
