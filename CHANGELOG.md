@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1] - 2026-11-30
+### Added
+- Level 2 shows a pulsing cell where the first part goes until the player places one.
+- itch.io page images in `docs/media/itch/`: cover (630x500 and 1260x1000) and five 1280x720 screenshots, made by `Tools/MakeItchMedia.ps1`.
+
+### Changed
+- The title button reads "BONUS: PROTOTYPE LAB".
+- `ZipForItch.ps1` skips `.zip` files inside the web stage, so an old archive left there can't double the upload size.
+
 ## [0.3.0] - 2026-11-29
 ### Added
 - Prototype Lab (title screen > PROTOTYPE LAB): 10 standalone sample games for the jam themes. Each breaks one rule of reality, and the player builds the impossible thing. See `docs/PROTOTYPES.md`.

@@ -13,7 +13,7 @@
 - [ ] Upload `ParadoxWorkshop-Win64.zip`, platform Windows.
 - [ ] Embed options: 1280x720, **SharedArrayBuffer support ON**, fullscreen button ON.
 - [ ] Save, then **re-open Edit game and confirm SharedArrayBuffer is still ticked** (the new-project form can drop it).
-- [ ] Add a cover image (630x500; `docs/media/cover/12_b_run.png` is 1260x1000, the same ratio) and 3-5 screenshots from `docs/media/shots/`.
+- [ ] Add the cover image `docs/media/itch/cover_630x500.png` (or the sharper `cover_1260x1000.png`) and the screenshots `docs/media/itch/screenshot_1..5.png` (1280x720).
 - [ ] Open the draft page in Chrome and confirm the game boots inside itch.
 
 ## 3. Submit to the jam

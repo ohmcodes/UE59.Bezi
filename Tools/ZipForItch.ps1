@@ -13,7 +13,9 @@ if (Test-Path (Join-Path $web 'index.html')) {
     if ($LASTEXITCODE -ne 0) { Write-Error 'check_stage failed; not zipping the web build'; exit 1 }
     $zip = Join-Path $itch 'ParadoxWorkshop-Web.zip'
     if (Test-Path $zip) { Remove-Item $zip -Force }
-    Compress-Archive -Path (Join-Path $web '*') -DestinationPath $zip -CompressionLevel Optimal
+    # Skip stray archives (e.g. a hand-made Wasm.zip left in the stage) so they don't end up inside the upload.
+    $items = Get-ChildItem $web | Where-Object { $_.Extension -ne '.zip' }
+    Compress-Archive -Path $items.FullName -DestinationPath $zip -CompressionLevel Optimal
     $count = (Get-ChildItem $web -Recurse -File).Count
     $mb = [math]::Round((Get-ChildItem $web -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)
     Write-Host "Web zip: $zip ($count files, $mb MB unpacked; itch limits: 1000 files, 500 MB)"

@@ -15,11 +15,12 @@ function Save-Cover([string]$Source, [int]$W, [int]$H, [string]$Path) {
     $g.InterpolationMode = 'HighQualityBicubic'
     $g.SmoothingMode = 'AntiAlias'
     $g.TextRenderingHint = 'AntiAliasGridFit'
-    # Crop the centre of the gameplay shot to the cover's aspect, below the HUD card.
-    $cropH = [int]($src.Height * 0.78)
+    # Crop the centre of the gameplay shot to the cover's aspect.
+    # 17%-83% of the height: below the HUD card, above the status line and tray.
+    $cropH = [int]($src.Height * 0.66)
     $cropW = [int]($cropH * $W / $H)
     $cx = [int](($src.Width - $cropW) / 2)
-    $cy = [int]($src.Height * 0.16)
+    $cy = [int]($src.Height * 0.17)
     $g.DrawImage($src, (New-Object System.Drawing.Rectangle 0, 0, $W, $H), (New-Object System.Drawing.Rectangle $cx, $cy, $cropW, $cropH), 'Pixel')
     # Title band.
     $band = New-Object System.Drawing.Drawing2D.LinearGradientBrush (New-Object System.Drawing.Rectangle 0, 0, $W, ([int]($H * 0.42))), ([System.Drawing.Color]::FromArgb(235, 3, 10, 35)), ([System.Drawing.Color]::FromArgb(0, 3, 10, 35)), 90

@@ -8,6 +8,7 @@
 - [x] Parts: Gravity Arrow, Phase Gate, Portal pair, Shrink Pad, Echo Splitter
 - [x] Tiles: wall, bedrock, vent, spikes, exit, hold plate, door
 - [x] Fail reasons: destroyed, parked on plate, endless loop (detected instantly)
+- [x] First-click hint on level 2 for new players
 - [x] "Elegance" rating: parts used compared with the designer's solution
 - [x] 12 levels, all unlocked, progress saved
 

@@ -40,6 +40,7 @@ powershell -File Tools\RunTests.ps1                                 # sim + leve
 powershell -File Tools\Shots.ps1 -Proto                             # play all 10 prototype solutions, screenshots to Saved\Shots
 powershell -File Tools\PackageWeb.ps1                               # Build\Web\Wasm
 powershell -File Tools\PackageWin.ps1                               # Build\Win64
+powershell -File Tools\MakeItchMedia.ps1                            # itch cover + screenshots -> docs\media\itch
 powershell -File Tools\ZipForItch.ps1                               # Build\Itch\*.zip
 ```
 
