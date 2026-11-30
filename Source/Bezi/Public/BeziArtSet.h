@@ -38,6 +38,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI") TObjectPtr<UObject> Font;
 	/** The Bezi mascot, recoloured orange (Branding/mascot-orange.png, imported by Tools/Python/import_mascot.py). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI") TObjectPtr<UTexture2D> Mascot;
+	/** Tray icons keyed by part: arrow, phase, portal, shrink, echo (RawAssets/Icons, Tools/MakeIcons.ps1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI") TMap<FName, TObjectPtr<UTexture2D>> Icons;
+	/** Work-order thumbnails in level order (RawAssets/Thumbs, Tools/MakeThumbs.ps1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI") TArray<TObjectPtr<UTexture2D>> LevelThumbs;
 
 	/** Optional sounds keyed by name ("place", "run", "win", "fail", "portal", "flip", "click", ...). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Audio") TMap<FName, TObjectPtr<USoundBase>> Sounds;

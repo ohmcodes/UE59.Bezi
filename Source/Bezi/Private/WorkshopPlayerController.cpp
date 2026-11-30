@@ -12,6 +12,7 @@
 #include "LevelLibrary.h"
 #include "Proto/ProtoBoard.h"
 #include "WorkshopHUD.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Widgets/SWeakWidget.h"
 
 #define LOCTEXT_NAMESPACE "Workshop"
@@ -61,6 +62,7 @@ void AWorkshopPlayerController::BeginPlay()
 
 	bInputTest = FParse::Param(FCommandLine::Get(), TEXT("BeziInputTest"));
 	bProtoShots = FParse::Param(FCommandLine::Get(), TEXT("BeziProtoShots"));
+	bThumbs = FParse::Param(FCommandLine::Get(), TEXT("BeziThumbs"));
 	if (FParse::Value(FCommandLine::Get(), TEXT("BeziCapture="), CaptureTag))
 	{
 		bCapture = CaptureTag.Len() > 1;
@@ -394,7 +396,7 @@ void AWorkshopPlayerController::LoadProgress()
 {
 	// Self tests and captures always start from a fresh game, whatever the player's own save says.
 	const TCHAR* Cmd = FCommandLine::Get();
-	const bool bAutomated = FParse::Param(Cmd, TEXT("BeziInputTest")) || FParse::Param(Cmd, TEXT("BeziShots")) || FParse::Param(Cmd, TEXT("BeziProtoShots"))
+	const bool bAutomated = FParse::Param(Cmd, TEXT("BeziInputTest")) || FParse::Param(Cmd, TEXT("BeziShots")) || FParse::Param(Cmd, TEXT("BeziProtoShots")) || FParse::Param(Cmd, TEXT("BeziThumbs"))
 		|| FString(Cmd).Contains(TEXT("BeziShots=")) || FString(Cmd).Contains(TEXT("BeziCapture="));
 	if (!bAutomated && UGameplayStatics::DoesSaveGameExist(UBeziSaveGame::Slot, 0))
 	{
@@ -475,6 +477,50 @@ void AWorkshopPlayerController::UpdateHover()
 	}
 	const bool bValid = SelectedPart != EPart::None && Board->CanPlace(SelectedPart, Cell) == EPlaceResult::Ok;
 	Board->SetHover(Cell, bValid, bValid ? SelectedPart : EPart::None, PlacementDir);
+}
+
+void AWorkshopPlayerController::BeginTrayDrag(EPart Part)
+{
+	if (!Board || Board->GetMode() != EBoardMode::Build || Board->GetLevel().TrayCount(Part) <= 0) return;
+	SelectPart(Part);
+	bTrayDrag = Board->GetRemaining(Part) > 0;
+}
+
+void AWorkshopPlayerController::TickThumbs(float DeltaTime)
+{
+	ThumbTimer += DeltaTime;
+	switch (ThumbPhase)
+	{
+	case 0:
+		if (ThumbTimer > 1.5f)
+		{
+			if (HUD.IsValid()) HUD->SetVisibility(EVisibility::Collapsed);
+			ThumbPhase = 1;
+			ThumbTimer = 0.f;
+		}
+		break;
+	case 1: // load the next level
+		if (ThumbCursor >= GetLevelCount()) { ThumbPhase = 3; ThumbTimer = 0.f; break; }
+		PlayLevel(ThumbCursor);
+		if (HUD.IsValid()) HUD->SetVisibility(EVisibility::Collapsed);
+		ThumbPhase = 2;
+		ThumbTimer = 0.f;
+		break;
+	case 2:
+		if (ThumbTimer > 0.7f)
+		{
+			TakeShot(FString::Printf(TEXT("thumb_%02d"), ThumbCursor + 1));
+			++ThumbCursor;
+			ThumbPhase = 1;
+			ThumbTimer = -0.3f;
+		}
+		break;
+	case 3:
+		if (ThumbTimer > 1.f) { ConsoleCommand(TEXT("quit")); ThumbPhase = 4; }
+		break;
+	default:
+		break;
+	}
 }
 
 void AWorkshopPlayerController::HandleDragRelease()
@@ -762,6 +808,16 @@ void AWorkshopPlayerController::PlayerTick(float DeltaTime)
 	if (bCapture)
 	{
 		TickCapture(DeltaTime);
+	}
+	if (bThumbs)
+	{
+		TickThumbs(DeltaTime);
+	}
+	// A drag that started on a tray button ends when the mouse button comes up (Slate may hold the capture, so poll it).
+	if (bTrayDrag && !FSlateApplication::Get().GetPressedMouseButtons().Contains(EKeys::LeftMouseButton))
+	{
+		bTrayDrag = false;
+		HandleClick(false); // ignored over the HUD; on the board it places the selected part
 	}
 
 	// Fit the camera whenever the viewport (browser canvas) changes size.

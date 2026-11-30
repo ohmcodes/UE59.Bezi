@@ -87,6 +87,19 @@ bool AWorkshopPlayerController::SynthMouseCell(const FIntPoint& Cell, bool bDown
 	return true;
 }
 
+void AWorkshopPlayerController::SynthMouseAbsolute(const FVector2D& Abs, bool bDown)
+{
+	FSlateApplication& S = FSlateApplication::Get();
+	const TSet<FKey> None;
+	TSet<FKey> Held;
+	Held.Add(EKeys::LeftMouseButton);
+	const FVector2D Last = S.GetCursorPos();
+	S.SetCursorPos(Abs);
+	S.ProcessMouseMoveEvent(FPointerEvent(0, Abs, Last, bDown ? None : Held, EKeys::Invalid, 0.f, FModifierKeysState()));
+	if (bDown) S.ProcessMouseButtonDownEvent(nullptr, FPointerEvent(0, Abs, Abs, Held, EKeys::LeftMouseButton, 0.f, FModifierKeysState()));
+	else S.ProcessMouseButtonUpEvent(FPointerEvent(0, Abs, Abs, None, EKeys::LeftMouseButton, 0.f, FModifierKeysState()));
+}
+
 void AWorkshopPlayerController::SynthKey(const FKey& Key)
 {
 	FSlateApplication& S = FSlateApplication::Get();
@@ -147,8 +160,16 @@ void AWorkshopPlayerController::TickInputTest(float DeltaTime)
 				SynthClickAbsolute(CardPoint);
 			}
 			Check(Board->GetPlayerPartCount() == Before, TEXT("clicking a HUD button does not place a part"));
+			InputPhase = 25; // click the board on a later frame, after the HUD rebuilt from CLEAR
+			InputTimer = 0.f;
+		}
+		break;
+	case 25:
+		if (InputTimer > 0.4f)
+		{
 			Check(SynthClickCell(FIntPoint(3, 1)), TEXT("project cell (3,1) to screen"));
-			Next();
+			InputPhase = 5;
+			InputTimer = 0.f;
 		}
 		break;
 	case 5:
@@ -157,16 +178,28 @@ void AWorkshopPlayerController::TickInputTest(float DeltaTime)
 			Check(Board->HasPlayerPartAt(FIntPoint(3, 1)), TEXT("left-click places an arrow at (3,1)"));
 			SynthKey(EKeys::R);
 			SynthKey(EKeys::R);
-			SynthClickCell(FIntPoint(9, 3));
-			Next();
+			// Second arrow: press the tray button and drag it onto the board.
+			FVector2D TrayAbs;
+			Check(SWorkshopHUD::FindButtonCenter(TEXT("Gravity Arrow"), TrayAbs), TEXT("tray button found"));
+			SynthMouseAbsolute(TrayAbs, true);
+			InputPhase = 24;
+			InputTimer = 0.f;
 		}
 		break;
 	case 6:
 		if (InputTimer > 0.4f)
 		{
-			Check(Board->GetPlayerPartCount() == 2, TEXT("second arrow placed after R R (down)"));
+			Check(Board->GetPlayerPartCount() == 2, TEXT("second arrow dragged from the tray after R R (down)"));
 			SynthMouseCell(FIntPoint(9, 3), true); // start dragging the down arrow
 			InputPhase = 20;
+			InputTimer = 0.f;
+		}
+		break;
+	case 24:
+		if (InputTimer > 0.3f)
+		{
+			SynthMouseCell(FIntPoint(9, 3), false); // release over the board
+			InputPhase = 6;
 			InputTimer = 0.f;
 		}
 		break;

@@ -109,6 +109,21 @@ def make_art_set(solid, glow, ghost):
         da.set_editor_property("sounds", sounds)
     if EAL.does_asset_exist(f"{ART}/SM_Mascot"):
         da.set_editor_property("mascot_mesh", unreal.load_asset(f"{ART}/SM_Mascot"))
+    icons = {}
+    for key in ["arrow", "phase", "portal", "shrink", "echo"]:
+        p = f"{ART}/UI/T_Icon_{key}"
+        if EAL.does_asset_exist(p):
+            icons[key] = unreal.load_asset(p)
+    if icons:
+        da.set_editor_property("icons", icons)
+    thumbs = []
+    i = 1
+    while EAL.does_asset_exist(f"{ART}/UI/T_Thumb_{i:02d}"):
+        thumbs.append(unreal.load_asset(f"{ART}/UI/T_Thumb_{i:02d}"))
+        i += 1
+    if thumbs:
+        da.set_editor_property("level_thumbs", thumbs)
+    log(f"DA_Art: {len(icons)} icons, {len(thumbs)} level thumbnails")
     if EAL.does_asset_exist(f"{ART}/T_Mascot"):
         da.set_editor_property("mascot", unreal.load_asset(f"{ART}/T_Mascot"))
     EAL.save_loaded_asset(da)

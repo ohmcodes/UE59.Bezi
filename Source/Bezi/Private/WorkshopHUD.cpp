@@ -56,6 +56,48 @@ namespace HudStyle
 		return &Brush;
 	}
 
+	/** Tray icon for a part (DA_Art->Icons); nullptr if not imported. */
+	const FSlateBrush* PartIconBrush(EPart Part)
+	{
+		static FSlateBrush Brushes[8]; // fixed storage: Slate keeps pointers to these
+		static const TCHAR* Keys[] = { TEXT(""), TEXT("arrow"), TEXT("phase"), TEXT("portal"), TEXT("shrink"), TEXT("echo") };
+		UBeziArtSet* Art = UBeziArtSet::Get();
+		const int32 Idx = (int32)Part;
+		if (!Art || Idx <= 0 || Idx >= UE_ARRAY_COUNT(Keys)) return nullptr;
+		const TObjectPtr<UTexture2D>* Tex = Art->Icons.Find(FName(Keys[Idx]));
+		if (!Tex || !*Tex) return nullptr;
+		FSlateBrush& B = Brushes[Idx];
+		if (B.GetResourceObject() != *Tex)
+		{
+			B.SetResourceObject(*Tex);
+			B.ImageSize = FVector2D(44.f, 44.f);
+			B.DrawAs = ESlateBrushDrawType::Image;
+		}
+		return &B;
+	}
+
+	/** Work-order thumbnail (DA_Art->LevelThumbs[Index]); nullptr if missing. */
+	const FSlateBrush* ThumbBrush(int32 Index)
+	{
+		static FSlateBrush Brushes[64]; // fixed storage: Slate keeps pointers to these
+		UBeziArtSet* Art = UBeziArtSet::Get();
+		if (!Art || Index < 0 || Index >= 64 || !Art->LevelThumbs.IsValidIndex(Index) || !Art->LevelThumbs[Index]) return nullptr;
+		FSlateBrush& B = Brushes[Index];
+		if (B.GetResourceObject() != Art->LevelThumbs[Index])
+		{
+			B.SetResourceObject(Art->LevelThumbs[Index]);
+			B.ImageSize = FVector2D(176.f, 99.f);
+			B.DrawAs = ESlateBrushDrawType::Image;
+		}
+		return &B;
+	}
+
+	const FSlateBrush* TrayTileBrush()
+	{
+		static FSlateRoundedBoxBrush Brush(FLinearColor::White, 8.f, FLinearColor(1.f, 1.f, 1.f, 0.35f), 1.5f);
+		return &Brush;
+	}
+
 	const FSlateBrush* PanelBrush()
 	{
 		static FSlateRoundedBoxBrush Brush(PanelColor, 10.f, FLinearColor(0.3f, 0.6f, 1.0f, 0.35f), 1.5f);
@@ -288,9 +330,10 @@ TSharedRef<SWidget> SWorkshopHUD::BuildLevelSelect()
 	for (int32 i = 0; i < Levels.Num(); ++i)
 	{
 		const bool bDone = W.IsValid() && W->IsCompleted(i);
-		const FText Label = FText::Format(LOCTEXT("LevelBtn", "{0}\n{1}{2}"), FText::FromString(Levels[i].Id),
+		const FText Label = FText::Format(LOCTEXT("LevelBtn", "{0}  {1}{2}"), FText::FromString(Levels[i].Id),
 			FText::FromString(Levels[i].Name), bDone ? LOCTEXT("Done", "\nDELIVERED") : FText::GetEmpty());
-		Grid->AddSlot(i % 4, i / 4)
+		const FSlateBrush* Thumb = ThumbBrush(i);
+		Grid->AddSlot(i % 6, i / 6)
 		[
 			SNew(SButton)
 			.ButtonStyle(Button())
@@ -298,9 +341,18 @@ TSharedRef<SWidget> SWorkshopHUD::BuildLevelSelect()
 			.ButtonColorAndOpacity(bDone ? FLinearColor(0.1f, 0.5f, 0.3f) : Neutral)
 			.OnClicked_Lambda([W, i]() { if (W.IsValid()) W->PlayLevel(i); return FReply::Handled(); })
 			[
-				SNew(SBox).WidthOverride(200.f).HeightOverride(96.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+				SNew(SBox).WidthOverride(180.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Text(Label).Font(Font(18, true)).ColorAndOpacity(Ink).Justification(ETextJustify::Center)
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[
+						SNew(SBox).WidthOverride(176.f).HeightOverride(99.f).Visibility(Thumb ? EVisibility::Visible : EVisibility::Collapsed)
+						[ SNew(SImage).Image(Thumb) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 0)
+					[
+						SNew(STextBlock).Text(Label).Font(Font(15, true)).ColorAndOpacity(Ink).Justification(ETextJustify::Center)
+					]
 				]
 			]
 		];
@@ -338,7 +390,7 @@ TSharedRef<SWidget> SWorkshopHUD::BuildHowTo()
 			.Text(LOCTEXT("How1", "Your courier walks on its own. It falls when nothing holds it up and turns around at walls. You can't steer it. You can only build the world it walks through.")) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
 		[ SNew(STextBlock).Font(Font(19)).ColorAndOpacity(Ink).AutoWrapText(true)
-			.Text(LOCTEXT("How2", "BUILD: pick a part in the tray (or press 1-5), then click an empty cell. Drag a placed part to move it, or click it to pick it up. Right-click removes it, or rotates an arrow. R rotates too.")) ]
+			.Text(LOCTEXT("How2", "BUILD: click a part in the tray (or press 1-5) and click an empty cell, or drag it from the tray onto the board. Drag a placed part to move it, or click it to pick it up. Right-click removes it, or rotates an arrow. R rotates too.")) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 12)
 		[ SNew(STextBlock).Font(Font(19)).ColorAndOpacity(Ink).AutoWrapText(true)
 			.Text(LOCTEXT("How3", "RUN (Space) to test your machine. Stop at any time to tweak it. F changes speed. Fewer parts is more elegant.")) ];
@@ -424,24 +476,39 @@ TSharedRef<SWidget> SWorkshopHUD::BuildPlaying()
 		if (Level.TrayCount(Part) <= 0) continue;
 		Tray->AddSlot().AutoWidth().Padding(6.f, 0.f)
 		[
-			Block<SButton>(SNew(SButton)
-			.ButtonStyle(Button())
-			.IsFocusable(false)
+			// A tile, not an SButton: a button captures the mouse while pressed, which would hide a drag onto the board
+			// from the game. Pressing selects the part (a click) and starts a drag; releasing over the board places it.
+			Block<SBorder>(SNew(SBorder)
+			.BorderImage(TrayTileBrush())
+			.Padding(FMargin(12.f, 8.f))
 			.IsEnabled(bBuild)
-			.ButtonColorAndOpacity_Lambda([W, Part]()
+			.BorderBackgroundColor_Lambda([W, Part]()
 			{
 				const bool bSel = W.IsValid() && W->GetSelectedPart() == Part;
 				const FLinearColor C = PartInfo::Color(Part);
 				return FSlateColor(bSel ? C : C * 0.35f + FLinearColor(0.02f, 0.05f, 0.12f) * 0.65f);
 			})
-			.OnClicked_Lambda([W, Part]() { if (W.IsValid()) { W->SelectPart(Part); } return FReply::Handled(); })
+			.OnMouseButtonDown_Lambda([W, Part](const FGeometry&, const FPointerEvent& E)
+			{
+				if (W.IsValid() && E.GetEffectingButton() == EKeys::LeftMouseButton) { W->BeginTrayDrag(Part); W->SelectPart(Part); }
+				return FReply::Handled();
+			})
 			[
-				SNew(SBox).MinDesiredWidth(150.f).HAlign(HAlign_Center)
+				SNew(SBox).MinDesiredWidth(170.f).HAlign(HAlign_Center)
 				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)
+					[
+						SNew(SBox).WidthOverride(44.f).HeightOverride(44.f)
+						.Visibility(PartIconBrush(Part) ? EVisibility::Visible : EVisibility::Collapsed)
+						[ SNew(SImage).Image(PartIconBrush(Part)) ]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
 					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 					[ Text(PartInfo::DisplayName(Part), 17, Ink, true) ]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 					[
 						Text(TAttribute<FText>::CreateLambda([W, Part, KeyNum]()
 						{
@@ -454,9 +521,12 @@ TSharedRef<SWidget> SWorkshopHUD::BuildPlaying()
 							return FText::Format(LOCTEXT("TrayCount", "x{0}   [{1}]"), Left, KeyNum);
 						}), 15, Ink)
 					]
+					]
 				]
 			])
 		];
+		// Named so the input self test can press it.
+		HudStyle::Named().Add(PartInfo::DisplayName(Part).ToString(), Tray->GetChildren()->GetChildAt(Tray->GetChildren()->Num() - 1));
 	}
 
 	TSharedRef<SOverlay> Root = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)

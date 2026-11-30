@@ -45,6 +45,8 @@ public:
 	void ResetMachine();
 	void CycleSpeed();
 	void SelectPart(EPart Part);
+	/** Pressing a tray button: selects the part, and dragging onto the board places it where the mouse is released. */
+	void BeginTrayDrag(EPart Part);
 
 	// --- Prototype lab (10 standalone mini-games, see Proto/ProtoGame.h)
 	void OpenPrototype(int32 Index);
@@ -91,6 +93,7 @@ private:
 	void SynthKey(const FKey& Key);
 	/** Half a click on a cell (for drag tests): mouse down, or move + mouse up. */
 	bool SynthMouseCell(const FIntPoint& Cell, bool bDown);
+	void SynthMouseAbsolute(const FVector2D& Abs, bool bDown);
 	bool CellToAbsolute(const FIntPoint& Cell, FVector2D& OutAbs) const;
 	void Check(bool bOk, const TCHAR* What);
 	bool bInputTest = false;
@@ -142,6 +145,13 @@ private:
 
 	/** Drag and drop: pressing on a placed part picks it up; releasing on another cell drops it there. */
 	void HandleDragRelease();
+	bool bTrayDrag = false;
+	/** -BeziThumbs: renders every level's empty board with the HUD hidden (Saved/Shots/thumb_NN.png), then quits. */
+	void TickThumbs(float DeltaTime);
+	bool bThumbs = false;
+	int32 ThumbCursor = 0;
+	int32 ThumbPhase = 0;
+	float ThumbTimer = 0.f;
 	bool bDragging = false;
 	FIntPoint DragFrom = FIntPoint::ZeroValue;
 	FIntPoint DragDir = FIntPoint(0, 1);

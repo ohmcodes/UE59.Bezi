@@ -12,7 +12,8 @@
 - [x] "Elegance" rating: parts used compared with the designer's solution
 - [x] 17 levels, all unlocked, progress saved
 - [x] Past Self: the previous run replays as a ghost that can hold plates (levels 16-17)
-- [x] Drag and drop to move placed parts
+- [x] Drag and drop to move placed parts, or drag new parts straight from the tray
+- [x] Part icons in the tray and level pictures on the Work Orders screen
 
 ## Prototype Lab (10 samples for the themes)
 - [x] Gravity Painter, Rising Rain, Solid Shadows, Paradox Gears, Falling Up

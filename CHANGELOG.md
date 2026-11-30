@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.0] - 2026-11-30
+### Added
+- Drag parts from the tray onto the board. Clicking a tray part and then a cell still works, so players can do either.
+- Tray parts show an icon matching how each part looks on the board (`Tools/MakeIcons.ps1` -> `RawAssets/Icons`).
+- The Work Orders screen shows a picture of every level (`Tools/MakeThumbs.ps1` renders them with the `-BeziThumbs` mode) in a 6-column grid.
+- `Tools/Python/import_ui_textures.py` imports both sets into `/Game/Art/UI` and lists them in DA_Art.
+
+### Fixed
+- Input self test: the CLEAR click and the board click now happen on separate frames (the test was flaky).
+
 ## [0.5.0] - 2026-11-30
 ### Added
 - **Past Self**: in levels 16-17 each run is recorded and replayed beside the next one as a translucent ghost. A ghost standing on a hold plate keeps the doors open, and doors close again when it steps off. CLEAR forgets the recording.
