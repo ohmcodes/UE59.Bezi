@@ -25,6 +25,10 @@ namespace BoardStyle
 	const FLinearColor Clone(0.3f, 0.75f, 1.0f);
 	const FLinearColor Eye(0.6f, 1.0f, 1.0f);
 	const FLinearColor MascotEye(0.76f, 0.77f, 0.78f);
+	/** SM_Mascot is 200 x 200 x 300 cm with its pivot at the base; this fits it to the old 1-unit courier cube. */
+	constexpr float MascotScale = 0.5f;
+	/** Turns the model so its face looks at the camera (+Y). */
+	constexpr float MascotYaw = 0.f;
 	const FLinearColor Charged(0.75f, 0.35f, 1.0f);
 	const FLinearColor Good(0.2f, 1.0f, 0.4f);
 	const FLinearColor Bad(1.0f, 0.2f, 0.15f);
@@ -558,25 +562,39 @@ void ALevelBoard::SyncBotVisuals(bool bSnap)
 		const FBotState& B = Bots[BotVisuals.Num()];
 		FBotVisual V;
 		const FLinearColor BodyColor = B.bIsClone ? BoardStyle::Clone : BoardStyle::Bot;
-		// The courier is the Bezi mascot: a block with a rounded top and two grey eye slits toward the front.
+		// The courier is the Bezi mascot model (DA_Art->MascotMesh). Body is an empty pivot the size of the old cube
+		// (it carries position, gravity rotation, scale and the walk bob); the model hangs off it, base on the floor.
 		V.Body = NewMesh(A->Cube, A->Solid, BodyColor, 0.15f, &V.BodyMID);
-		V.Antenna = NewMesh(A->Sphere, A->Solid, BodyColor, 0.15f); // the dome
-		if (V.BodyMID) V.Antenna->SetMaterial(0, V.BodyMID); // same colour as the body, charged or clone
-		V.Antenna->AttachToComponent(V.Body, FAttachmentTransformRules::KeepRelativeTransform);
-		V.Antenna->SetRelativeLocation(FVector(0.f, 0.f, 50.f));
-		V.Antenna->SetRelativeScale3D(FVector(1.f, 1.f, 0.9f));
-		// Eyes on both faces: the body turns around when it walks the other way, so one face always looks at the camera.
-		for (int32 Side = 0; Side < 2; ++Side)
+		if (A->MascotMesh)
 		{
+			V.Body->SetStaticMesh(nullptr);
+			V.Antenna = NewMesh(A->MascotMesh, A->Solid, BodyColor, 0.15f);
+			if (V.BodyMID) V.Antenna->SetMaterial(0, V.BodyMID); // body colour follows charged / clone state
+			V.Antenna->AttachToComponent(V.Body, FAttachmentTransformRules::KeepRelativeTransform);
+			V.Antenna->SetRelativeLocation(FVector(0.f, 0.f, -50.f));
+			V.Antenna->SetRelativeScale3D(FVector(BoardStyle::MascotScale));
+			// The model has one material, so the mascot's grey eye slits are added on the face that looks at the camera.
 			for (int32 k = 0; k < 2; ++k)
 			{
 				UStaticMeshComponent* EyeMesh = NewMesh(A->Cube, A->Glow, BoardStyle::MascotEye, 1.2f);
-				EyeMesh->AttachToComponent(V.Body, FAttachmentTransformRules::KeepRelativeTransform);
-				EyeMesh->SetRelativeLocation(FVector(4.f + k * 26.f, Side == 0 ? 51.f : -51.f, 8.f));
-				EyeMesh->SetRelativeScale3D(FVector(0.15f, 0.03f, 0.28f));
+				EyeMesh->AttachToComponent(V.Antenna, FAttachmentTransformRules::KeepRelativeTransform);
+				EyeMesh->SetRelativeLocation(FVector(-2.f + k * 56.f, 84.f, 172.f));
+				EyeMesh->SetRelativeScale3D(FVector(0.34f, 0.4f, 0.72f));
 				EyeMesh->SetCastShadow(false);
 				if (!V.Eye) V.Eye = EyeMesh; else V.Extras.Add(EyeMesh);
 			}
+			// Antenna on top of the head: a short stalk and a glowing ball.
+			UStaticMeshComponent* Stalk = NewMesh(A->Cylinder, A->Solid, BoardStyle::MascotEye, 0.2f);
+			Stalk->AttachToComponent(V.Antenna, FAttachmentTransformRules::KeepRelativeTransform);
+			Stalk->SetRelativeLocation(FVector(0.f, 0.f, 318.f));
+			Stalk->SetRelativeScale3D(FVector(0.12f, 0.12f, 0.45f));
+			V.Extras.Add(Stalk);
+			UStaticMeshComponent* Ball = NewMesh(A->Sphere, A->Glow, BodyColor, 4.f);
+			Ball->AttachToComponent(V.Antenna, FAttachmentTransformRules::KeepRelativeTransform);
+			Ball->SetRelativeLocation(FVector(0.f, 0.f, 350.f));
+			Ball->SetRelativeScale3D(FVector(0.5f));
+			Ball->SetCastShadow(false);
+			V.Extras.Add(Ball);
 		}
 		V.FromLoc = V.ToLoc = FVector(B.Pos.X * BoardStyle::Cell, 0.f, B.Pos.Y * BoardStyle::Cell);
 		V.FromRot = V.ToRot = BotRotation(B.Gravity, B.Walk);
@@ -620,6 +638,16 @@ void ALevelBoard::ApplyBotPose(FBotVisual& V, float Alpha)
 	V.Body->SetRelativeRotation(Rot);
 	V.Body->SetRelativeScale3D(FVector(Scale * (1.f + Bob), Scale, Scale * (1.f - Bob)));
 	V.Body->SetVisibility(Scale > 0.01f, true);
+
+	// Keep the mascot's face toward the camera whatever its gravity, and mirror it to face the way it walks.
+	if (V.Antenna && V.Body->GetStaticMesh() == nullptr)
+	{
+		const FVector Up = V.Body->GetUpVector();
+		const FMatrix M = FRotationMatrix::MakeFromZY(Up, FVector(0.f, 1.f, 0.f));
+		const float Facing = FVector::DotProduct(V.Body->GetForwardVector(), M.GetUnitAxis(EAxis::X)) >= 0.f ? 1.f : -1.f;
+		V.Antenna->SetWorldRotation(M.ToQuat() * FRotator(0.f, BoardStyle::MascotYaw, 0.f).Quaternion());
+		V.Antenna->SetRelativeScale3D(FVector(BoardStyle::MascotScale * Facing, BoardStyle::MascotScale, BoardStyle::MascotScale));
+	}
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -25,6 +25,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Meshes") TObjectPtr<UStaticMesh> Cylinder;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Meshes") TObjectPtr<UStaticMesh> Cone;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Meshes") TObjectPtr<UStaticMesh> Plane;
+	/** The courier: the Bezi mascot model (RawAssets/bezi_mascot.fbx, imported by Tools/Python/import_mascot_mesh.py). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Meshes") TObjectPtr<UStaticMesh> MascotMesh;
 
 	/** Lit material with vector param "Color" and scalar "Glow" (emissive multiplier). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Materials") TObjectPtr<UMaterialInterface> Solid;
