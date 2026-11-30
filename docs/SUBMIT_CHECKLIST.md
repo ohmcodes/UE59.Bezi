@@ -10,7 +10,7 @@
 ## 2. Create the itch.io project (as a draft first)
 - [ ] itch.io > Upload new project. Title: **Paradox Workshop**. Kind: **HTML**. Copy the text from `docs/ITCH_PAGE.md`.
 - [ ] Upload `ParadoxWorkshop-Web.zip` and tick **This file will be played in the browser**.
-- [ ] Upload `ParadoxWorkshop-Win64.zip`, platform Windows.
+- [ ] Web only: skip the Win64 zip (it is an older build).
 - [ ] Embed options: 1280x720, **SharedArrayBuffer support ON**, fullscreen button ON.
 - [ ] Save, then **re-open Edit game and confirm SharedArrayBuffer is still ticked** (the new-project form can drop it).
 - [ ] Add the cover image `docs/media/itch/cover_630x500.png` (or the sharper `cover_1260x1000.png`) and the screenshots `docs/media/itch/screenshot_1..5.png` (1280x720).

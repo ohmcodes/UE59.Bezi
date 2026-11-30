@@ -5,7 +5,7 @@
 **Genre:** Puzzle
 **Tags:** puzzle, gravity, portals, physics, logic, unreal-engine, short, singleplayer, bezi-jam, 2d
 **Kind of project:** HTML (upload `ParadoxWorkshop-Web.zip`, tick "This file will be played in the browser").
-Also upload `ParadoxWorkshop-Win64.zip` as a Windows download.
+Web only for the jam: do not upload the Win64 zip (it is an older build).
 
 **Embed options:**
 - Viewport 1280 x 720
@@ -79,7 +79,7 @@ Spikes, sealed doors with hold plates, vents, and **crumbling floors** that carr
 | M / Esc | Level menu |
 
 ### Browser support
-Desktop **Chrome or Edge** recommended. The game needs WebGPU. Firefox 141+ on Windows also works but loads more slowly. If your browser can't run it, grab the **Windows download**. The first load is about 50 MB; later visits load from cache.
+Desktop **Chrome or Edge** recommended. The game needs WebGPU. Firefox 141+ on Windows also works but loads more slowly. If your browser can't run it, try the latest Chrome or Edge on a desktop. The first load is about 50 MB; later visits load from cache.
 
 ### Jam themes
 - **UNREAL:** every part breaks a rule of reality: gravity, solidity, distance, size, identity.
