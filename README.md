@@ -6,6 +6,8 @@ A puzzle game for **Bezi Jam 15**, built in **Unreal Engine 5.9** and playable i
 
 A courier bot walks on its own: it falls, walks forward and turns at walls. You can't steer it. You **build the machine it walks through** from reality-breaking parts, then press **RUN** and watch it do the impossible.
 
+PLAYABLE DEMO: https://ohmcodes.itch.io/paradox-workshop
+
 | Part | Breaks the rule of... |
 |---|---|
 | **Gravity Arrow** | gravity: down is wherever the arrow points (walls, ceilings, mid-air) |
